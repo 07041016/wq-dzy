@@ -1,7 +1,7 @@
 栖舍 Qishe · 当前源码与交付材料指纹清单
 ==============================================================================
 
-生成日期：2026-11-28    文件数：85
+生成日期：2026-11-29    文件数：86
 
 06525ad3d70bbef50da766f10905548f147490e8b51f8e1da00019191cb2f70c       133 B  .gitignore
 8df15ad989c9ed4ebf39b4e05badae6607e05f7d617138ac0a6952eb2793046e       242 B  AppScope/app.json5
@@ -12,6 +12,7 @@
 4658d7444d4afdbb977221f1cb9cbdfb83d9d0ca5bc92390b825028be8d679e0      1583 B  build-profile.json5
 f557c3bcdb40c64c986bffed9628310cc7a79fb7d2642c1c8b8d265fd92e25ad       854 B  code-linter.json5
 db510632d4e6aace20c01504217de77d533e827334cfac3127de08b955a5e503    733826 B  docs/qishe-demo.mp4
+ebc27c1ddbdc173d1b2c3defd6ac0b94a9df7fde8e8f54b423d43c43f8ebee0e    833827 B  docs/screenshots/00-demo-preview.gif
 de88cf58799acdda639d0be6e7afa95700ce6ed31fbe1c9cd8ae008258d3d47e    171011 B  docs/screenshots/01-home.jpeg
 84caef2b12d0a0d8ecb796652ea05ccf54d234873e22a330b3e1a6c74dcfdcbf    170902 B  docs/screenshots/02-control-center.jpeg
 e18922653e4c18703b99493c58d18e95667394e33e9acad04038bbd252596d6d    151885 B  docs/screenshots/03-scenes.jpeg
@@ -87,4 +88,4 @@ a3c4d6f38cd18022d89b79e07ce630671520342ec0eeafeb93737550c747a6cb      8556 B  en
 b9939da94c57e6659dee49c44b85640468b070b8a52d8668cc8b8d84e9afb333       349 B  local.properties
 738d44a280f1bec5bbcac8cf183d8d02c87c856d45768a02dadd2feba404beef      1002 B  oh-package-lock.json5
 46e90386c64a3a0206a1b2fb09d8b7066263a82ab1a3e124ee521509e1657d24       211 B  oh-package.json5
-dcc8eb9edf717613f5039a3d1d0fa5995af0ea67ab37e93013fd30baaa6ffdd4      9851 B  README.md
+574fd6d0bac1246dd23ff828f04750401f689d0344052cdf1e2f0ef13de70376     10115 B  README.md

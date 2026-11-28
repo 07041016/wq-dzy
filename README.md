@@ -131,22 +131,27 @@ hvigorw --mode module -p module=entry@default test --no-daemon
 
 ## 八、运行截图
 
-模拟器实机截图存放在 `docs/screenshots/`：
-
-| 文件 | 内容 |
+| 首页 | 全屋速控 |
 | --- | --- |
-| `01-home.jpeg` | 首页：环境概览、舒适分、快捷场景与设备入口 |
-| `02-control-center.jpeg` | 全屋速控：灯光、空调、风扇、窗帘分组切换 |
-| `03-rules.jpeg` | 自动化：规则总览、状态筛选、优先级与启停 |
-| `04-scenes.jpeg` | 场景：智能建议与三组场景卡 |
-| `05-logs.jpeg` | 日志：成功、冲突、跳过筛选与执行明细 |
-| `06-environment.jpeg` | 环境模拟：四路参数与控制反馈 |
-| `07-rule-editor.jpeg` | 规则编辑：自动化预览与条件、动作配置 |
-| `08-restore-after.jpeg` | 冷启动恢复后的规则状态 |
+| ![首页：环境概览、舒适分与快捷场景](docs/screenshots/01-home.jpeg) | ![全屋速控：灯光、空调、风扇与窗帘分组切换](docs/screenshots/02-control-center.jpeg) |
+
+| 自动化规则 | 场景中心 |
+| --- | --- |
+| ![自动化：规则总览、筛选与启停](docs/screenshots/04-rules.jpeg) | ![场景：智能建议与三组场景卡](docs/screenshots/03-scenes.jpeg) |
+
+| 执行日志 | 环境模拟 |
+| --- | --- |
+| ![日志：成功、冲突、跳过筛选与执行明细](docs/screenshots/05-logs.jpeg) | ![环境模拟：四路参数与控制反馈](docs/screenshots/06-environment.jpeg) |
+
+| 规则编辑 | 冷启动恢复 |
+| --- | --- |
+| ![规则编辑：自动化预览与条件、动作配置](docs/screenshots/07-rule-editor.jpeg) | ![冷启动恢复后的规则状态](docs/screenshots/08-restore-after.jpeg) |
 
 ## 九、运行录屏
 
-`docs/qishe-demo.mp4` —— 18 秒，750×1596，H.264（约 0.7 MB）。
+[![点击播放完整演示](docs/screenshots/00-demo-preview.gif)](docs/qishe-demo.mp4)
+
+点击上方预览可打开 [完整录屏 qishe-demo.mp4](docs/qishe-demo.mp4)。录屏时长 18 秒，分辨率 750×1596，H.264 编码，使用 Phone 模拟器实际运行画面录制。
 
 | 镜头 | 画面内容 | 观察点 |
 | --- | --- | --- |
@@ -157,12 +162,7 @@ hvigorw --mode module -p module=entry@default test --no-daemon
 | 5 | 切「智能」页 | 查看规则总览、状态筛选、优先级与启停 |
 | 6 | 切「日志」页 | 查看成功、冲突、跳过和未命中记录 |
 
-> 录制环境：Phone 模拟器（API 26 镜像）。真机或其它环境可用下列命令录制：
->
-> ```bash
-> hdc shell screenrecord --time-limit 120 /data/local/tmp/qishe.mp4
-> hdc file recv /data/local/tmp/qishe.mp4 ./docs/qishe-demo.mp4
-> ```
+> 录制环境：Phone 模拟器（API 26 镜像）。GIF 是完整录屏的轻量预览，点击后打开原视频。
 
 ## 十、提交历史
 
