@@ -112,6 +112,30 @@ export default function ruleEngineTest() {
       expect(step94.actions.length).assertEqual(0);
     });
 
+    // 10 边界：规则不在生效时段内，不参与求值
+    it('should_skipRule_outsideActiveWindow', 0, () => {
+      const base: AutomationRule[] = Defaults.rules();
+      const rules: AutomationRule[] = [];
+      for (let i = 0; i < base.length; i++) {
+        if (base[i].id === 'R-88') {
+          const r: AutomationRule = base[i];
+          rules.push({
+            id: r.id, name: r.name, enabled: r.enabled, priority: r.priority,
+            cooldownMs: 0, createdSeq: r.createdSeq, conditionGroup: r.conditionGroup,
+            actions: r.actions, activeFrom: 360, activeTo: 600, updatedAt: r.updatedAt
+          });
+        }
+      }
+      const devices: Device[] = Defaults.devices();
+      const noon: number = new Date(2026, 10, 28, 12, 0, 0).getTime();
+      const plan: ExecutionPlan = RuleEngine.evaluate(
+        makeInput(envOf(30, 60, 300, 40), rules, devices,
+          new Map<string, RuleRuntimeState>(), noon));
+      // R-88 条件是温度 >= 28，满足；但 12:00 在 06:00~10:00 之外
+      expect(plan.steps.length).assertEqual(0);
+      expect(plan.records[0].matched).assertFalse();
+    });
+
     // 7 异常：环境值含 NaN，求值判为不满足，不抛异常
     it('should_notThrow_whenEnvValueIsNaN', 0, () => {
       const rules: AutomationRule[] = Defaults.rules();
@@ -137,6 +161,7 @@ export default function ruleEngineTest() {
         cooldownMs: 0, createdSeq: 99,
         conditionGroup: { logic: 'and', items: [] },
         actions: [{ deviceId: 'd-fan', property: 'power', value: 1 }],
+        activeFrom: 0, activeTo: 1440,
         updatedAt: 0
       };
       const result: ValidationResult = RuleValidator.validate(broken, Defaults.devices());

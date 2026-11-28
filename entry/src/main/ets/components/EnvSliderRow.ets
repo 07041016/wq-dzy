@@ -1,4 +1,4 @@
-import { Fmt } from '../model/Readers';
+﻿import { Fmt } from '../model/Readers';
 
 /**
  * 一路环境量：标签 + 数值 + 滑块。
@@ -22,12 +22,12 @@ export struct EnvSliderRow {
       Row() {
         Text(this.label)
           .fontSize(13)
-          .fontColor('#475569')
+          .fontColor('#66645F')
           .width(52)
         Text(`${Fmt.num(this.value, this.digits)} ${this.unit}`)
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#0F172A')
+          .fontColor('#171717')
           .layoutWeight(1)
           .textAlign(TextAlign.End)
       }
@@ -41,8 +41,9 @@ export struct EnvSliderRow {
         style: SliderStyle.OutSet
       })
         .width('100%')
-        .selectedColor('#2563EB')
-        .trackColor('#E2E8F0')
+        .selectedColor('#FF6A1A')
+        .trackColor('#F0EFEB')
+        .blockColor(Color.White)
         .onChange((changed: number, mode: SliderChangeMode) => {
           this.onValue(changed);
         })

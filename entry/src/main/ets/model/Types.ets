@@ -83,6 +83,9 @@ export interface AutomationRule {
   createdSeq: number;
   conditionGroup: ConditionGroup;
   actions: DeviceAction[];
+  /** 生效时段（分钟，0~1440）。from > to 表示跨夜，如 1320~420 即 22:00~07:00 */
+  activeFrom: number;
+  activeTo: number;
   updatedAt: number;
 }
 

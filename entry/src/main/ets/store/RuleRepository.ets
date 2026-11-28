@@ -27,10 +27,27 @@ export class RuleRepository {
       if (payload.schemaVersion !== SCHEMA_VERSION) {
         return Defaults.rules();
       }
-      return payload.rules;
+      return RuleRepository.normalize(payload.rules);
     } catch (err) {
       return Defaults.rules();
     }
+  }
+
+  /** 老版本数据没有时段字段，补齐为全天，避免引擎里出现 undefined 比较 */
+  static normalize(rules: AutomationRule[]): AutomationRule[] {
+    const out: AutomationRule[] = [];
+    for (let i = 0; i < rules.length; i++) {
+      const r: AutomationRule = rules[i];
+      out.push({
+        id: r.id, name: r.name, enabled: r.enabled, priority: r.priority,
+        cooldownMs: r.cooldownMs, createdSeq: r.createdSeq,
+        conditionGroup: r.conditionGroup, actions: r.actions,
+        activeFrom: r.activeFrom === undefined ? 0 : r.activeFrom,
+        activeTo: r.activeTo === undefined ? 1440 : r.activeTo,
+        updatedAt: r.updatedAt
+      });
+    }
+    return out;
   }
 
   static async loadRules(): Promise<AutomationRule[]> {

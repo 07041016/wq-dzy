@@ -7,7 +7,8 @@ export enum RuleErr {
   PRIORITY_RANGE = 'PRIORITY_RANGE',
   ORPHAN_DEVICE = 'ORPHAN_DEVICE',
   COOLDOWN_NEGATIVE = 'COOLDOWN_NEGATIVE',
-  ACTION_EMPTY = 'ACTION_EMPTY'
+  ACTION_EMPTY = 'ACTION_EMPTY',
+  WINDOW_RANGE = 'WINDOW_RANGE'
 }
 
 export interface ValidationResult {
@@ -37,6 +38,13 @@ export class RuleValidator {
     if (rule.cooldownMs < 0) {
       errors.push('冷却时间不能为负数');
       codes.push(RuleErr.COOLDOWN_NEGATIVE);
+    }
+    if (rule.activeFrom !== undefined && rule.activeTo !== undefined) {
+      if (rule.activeFrom < 0 || rule.activeFrom > 1440
+        || rule.activeTo < 0 || rule.activeTo > 1440) {
+        errors.push('生效时段需在 00:00~24:00 之间');
+        codes.push(RuleErr.WINDOW_RANGE);
+      }
     }
     if (rule.actions.length === 0) {
       errors.push('至少需要一个设备动作');

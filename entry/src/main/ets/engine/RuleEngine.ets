@@ -17,6 +17,9 @@ export class RuleEngine {
       if (!rule.enabled) {
         continue;
       }
+      if (!RuleEngine.inWindow(rule, input.now)) {
+        continue;
+      }
       if (ConditionEvaluator.evalGroup(rule.conditionGroup, input.env, input.devices)) {
         matched.push(rule);
       }
@@ -74,6 +77,21 @@ export class RuleEngine {
   }
 
   /** 边界：一条规则都没命中，也要留一条 matched=false 的记录 */
+  /** 规则此刻是否处于生效时段；from > to 视为跨夜 */
+  static inWindow(rule: AutomationRule, now: number): boolean {
+    const from: number = rule.activeFrom === undefined ? 0 : rule.activeFrom;
+    const to: number = rule.activeTo === undefined ? 1440 : rule.activeTo;
+    if (from === 0 && (to === 0 || to >= 1440)) {
+      return true;
+    }
+    const d: Date = new Date(now);
+    const minutes: number = d.getHours() * 60 + d.getMinutes();
+    if (from <= to) {
+      return minutes >= from && minutes < to;
+    }
+    return minutes >= from || minutes < to;
+  }
+
   static emptyPlan(input: EngineInput): ExecutionPlan {
     const record: ExecutionRecord = {
       id: 0,

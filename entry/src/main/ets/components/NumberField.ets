@@ -11,21 +11,23 @@ export struct NumberField {
     Row() {
       Text(this.label)
         .fontSize(11)
-        .fontColor('#94A3B8')
+        .fontColor('#9B9891')
         .width(64)
       TextInput({ text: this.value, placeholder: '0' })
         .type(InputType.Number)
         .fontSize(13)
         .height(34)
         .layoutWeight(1)
-        .backgroundColor('#F7F9FC')
+        .backgroundColor('#F0EFEB')
+        .borderRadius(10)
+        .padding({ left: 10, right: 10 })
         .onChange((v: string) => {
           this.onValue(v);
         })
       if (this.unit.length > 0) {
         Text(this.unit)
           .fontSize(11)
-          .fontColor('#94A3B8')
+          .fontColor('#9B9891')
           .width(28)
           .textAlign(TextAlign.End)
       }

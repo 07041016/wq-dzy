@@ -31,16 +31,16 @@ export class EnvStore {
     };
     switch (key) {
       case EnvKey.TEMPERATURE:
-        next.temperature = fixed;
+        next.temperature = Math.round(fixed * 10) / 10;
         break;
       case EnvKey.HUMIDITY:
-        next.humidity = fixed;
+        next.humidity = Math.round(fixed);
         break;
       case EnvKey.ILLUMINANCE:
-        next.illuminance = fixed;
+        next.illuminance = Math.round(fixed);
         break;
       case EnvKey.NOISE:
-        next.noise = fixed;
+        next.noise = Math.round(fixed);
         break;
       default:
         break;

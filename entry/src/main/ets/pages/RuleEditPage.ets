@@ -9,6 +9,8 @@ import { TickRunner } from '../viewmodel/TickRunner';
 import { ChipRow } from '../components/ChipRow';
 import { NumberField } from '../components/NumberField';
 import { Ui } from '../common/Ui';
+import { AppIcon } from '../common/AppIcon';
+import { AppTheme } from '../common/AppTheme';
 
 const ENV_KEYS: string[] = ['temperature', 'humidity', 'illuminance', 'noise'];
 const OPS: string[] = [CondOp.GE, CondOp.GT, CondOp.LE, CondOp.LT, CondOp.EQ];
@@ -26,6 +28,8 @@ struct RuleEditPage {
   @State ruleName: string = '';
   @State priority: number = 70;
   @State cooldownMs: number = 60000;
+  @State activeFrom: number = 0;
+  @State activeTo: number = 1440;
   @State logic: string = 'and';
   @State hasSecond: boolean = true;
   @State c1Key: string = 'temperature';
@@ -119,6 +123,31 @@ struct RuleEditPage {
     ];
   }
 
+  private windowChips(): ChipItem[] {
+    return [
+      { value: '0-1440', label: '全天' },
+      { value: '480-1200', label: '白天' },
+      { value: '1200-480', label: '夜间' }
+    ];
+  }
+
+  private windowKey(): string {
+    return `${this.activeFrom}-${this.activeTo}`;
+  }
+
+  private windowText(): string {
+    if (this.activeFrom === 0 && this.activeTo === 1440) {
+      return '00:00 ~ 24:00';
+    }
+    return `${this.hhmm(this.activeFrom)} ~ ${this.hhmm(this.activeTo)}`;
+  }
+
+  private hhmm(minutes: number): string {
+    const h: number = Math.floor(minutes / 60) % 24;
+    const m: number = minutes % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+
   private cooldownChips(): ChipItem[] {
     return [
       { value: '0', label: '无冷却' },
@@ -200,6 +229,8 @@ struct RuleEditPage {
       createdSeq: Date.now() % 100000,
       conditionGroup: { logic: this.logic, items: items },
       actions: actions,
+      activeFrom: this.activeFrom,
+      activeTo: this.activeTo,
       updatedAt: Date.now()
     };
   }
@@ -233,61 +264,133 @@ struct RuleEditPage {
 
   @Builder
   sectionTitle(text: string) {
-    Text(text)
-      .fontSize(13)
-      .fontWeight(FontWeight.Bold)
-      .fontColor('#0F172A')
-      .width('100%')
-      .margin({ top: 4, bottom: 4 })
+    Row({ space: 8 }) {
+      Column()
+        .width(3)
+        .height(14)
+        .borderRadius(2)
+        .backgroundColor(AppTheme.primary)
+      Text(text)
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppTheme.ink)
+    }
+    .width('100%')
+    .margin({ top: 2, bottom: 4 })
   }
 
   build() {
     Column() {
-      Row({ space: 10 }) {
-        Text('‹ 返回')
-          .fontSize(13)
-          .fontColor('#2563EB')
-          .onClick(() => {
-            Ui.back(this.getUIContext());
-          })
-        Text(this.ruleId.length > 0 ? '编辑规则' : '新建规则')
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#0F172A')
-          .layoutWeight(1)
+      Row({ space: 11 }) {
+        Stack() {
+          Circle({ width: 38, height: 38 }).fill(AppTheme.surface)
+          AppIcon({ name: 'back', iconSize: 19, color: AppTheme.ink, weight: 2 })
+        }
+        .width(38)
+        .height(38)
+        .onClick(() => {
+          Ui.back(this.getUIContext());
+        })
+        Column({ space: 1 }) {
+          Text(this.ruleId.length > 0 ? '编辑规则' : '新建规则')
+            .fontSize(18)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppTheme.ink)
+          Text(this.ruleId.length > 0 ? '修改后将立即生效' : '定义一次自动化的完整流程')
+            .fontSize(9)
+            .fontColor(AppTheme.inkMuted)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
         Text('保存')
           .fontSize(13)
+          .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
-          .backgroundColor('#2563EB')
-          .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-          .borderRadius(12)
+          .backgroundColor(AppTheme.primary)
+          .padding({ left: 16, right: 16, top: 9, bottom: 9 })
+          .borderRadius(16)
+          .shadow({ radius: 10, color: '#26FF6A1A', offsetX: 0, offsetY: 5 })
           .onClick(() => {
             this.save();
           })
       }
       .width('100%')
-      .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-      .backgroundColor(Color.White)
+      .padding({ left: 16, right: 16, top: 8, bottom: 12 })
+      .backgroundColor(AppTheme.bg)
 
       Scroll() {
         Column({ space: 12 }) {
+          Column({ space: 10 }) {
+            Row() {
+              Row({ space: 6 }) {
+                AppIcon({ name: 'smart', iconSize: 15, color: '#FFB173' })
+                Text('自动化预览')
+                  .fontSize(11)
+                  .fontColor('#E9DED4')
+              }
+              Blank()
+              Text(this.ruleId.length > 0 ? '编辑中' : '草稿')
+                .fontSize(9)
+                .fontColor('#C6B8AC')
+                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .backgroundColor('#1AFFFFFF')
+                .borderRadius(9)
+            }
+            .width('100%')
+            Text(this.ruleName.trim().length > 0 ? this.ruleName : '未命名自动化')
+              .fontSize(22)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(Color.White)
+              .maxLines(1)
+            Text(`当 ${EnvText.of(this.c1Key)} ${this.c1Op} ${this.c1Value}`
+              + `${this.hasSecond ? ` ${this.logic === 'and' ? '且' : '或'} ${EnvText.of(this.c2Key)} ${this.c2Op} ${this.c2Value}` : ''}`)
+              .fontSize(12)
+              .fontColor('#BDB2A9')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Row({ space: 14 }) {
+              Text(`${this.actionCount} 个动作`)
+                .fontSize(10)
+                .fontColor('#D7C9BE')
+              Text(this.cooldownMs === 0 ? '无冷却' : `冷却 ${Math.round(this.cooldownMs / 1000)} 秒`)
+                .fontSize(10)
+                .fontColor('#D7C9BE')
+              Text(`优先级 P${Math.round(this.priority)}`)
+                .fontSize(10)
+                .fontColor('#FFB173')
+            }
+          }
+          .alignItems(HorizontalAlign.Start)
+          .width('100%')
+          .padding(16)
+          .linearGradient({
+            angle: 140,
+            colors: [['#302B27', 0.0], ['#181513', 1.0]]
+          })
+          .borderRadius(AppTheme.radiusL)
+          .shadow({ radius: 18, color: '#1A000000', offsetX: 0, offsetY: 8 })
+
           Column({ space: 8 }) {
             this.sectionTitle('基本信息')
             TextInput({ text: this.ruleName, placeholder: '例如：夜间自习' })
-              .fontSize(13)
-              .height(38)
-              .backgroundColor('#F7F9FC')
+              .fontSize(14)
+              .height(44)
+              .backgroundColor(AppTheme.surfaceSoft)
+              .borderRadius(13)
+              .padding({ left: 12, right: 12 })
               .onChange((v: string) => {
                 this.ruleName = v;
               })
             Row() {
               Text('优先级')
                 .fontSize(11)
-                .fontColor('#94A3B8')
+                .fontColor(AppTheme.inkMuted)
                 .width(52)
               Slider({ value: this.priority, min: 1, max: 99, step: 1 })
                 .layoutWeight(1)
-                .selectedColor('#2563EB')
+                .selectedColor(AppTheme.primary)
+                .trackColor(AppTheme.surfaceSoft)
+                .blockColor(Color.White)
                 .onChange((v: number) => {
                   this.priority = v;
                 })
@@ -307,11 +410,27 @@ struct RuleEditPage {
                 this.cooldownMs = Number.parseInt(v);
               }
             })
+
+            ChipRow({
+              label: '生效时段',
+              items: this.windowChips(),
+              current: this.windowKey(),
+              onPick: (v: string) => {
+                const parts: string[] = v.split('-');
+                this.activeFrom = Number.parseInt(parts[0]);
+                this.activeTo = Number.parseInt(parts[1]);
+              }
+            })
+
+            Text(`当前：${this.windowText()}（时段外不参与求值）`)
+              .fontSize(11)
+              .fontColor(AppTheme.inkMuted)
+              .width('100%')
           }
           .width('100%')
           .padding(14)
-          .backgroundColor(Color.White)
-          .borderRadius(14)
+          .backgroundColor(AppTheme.surface)
+          .borderRadius(AppTheme.radiusL)
 
           Column({ space: 8 }) {
             this.sectionTitle('触发条件')
@@ -352,10 +471,10 @@ struct RuleEditPage {
             Row() {
               Text('启用第二个条件')
                 .fontSize(12)
-                .fontColor('#475569')
+                .fontColor(AppTheme.inkSecondary)
                 .layoutWeight(1)
               Toggle({ type: ToggleType.Switch, isOn: this.hasSecond })
-                .selectedColor('#2563EB')
+                .selectedColor(AppTheme.primary)
                 .onChange((isOn: boolean) => {
                   this.hasSecond = isOn;
                 })
@@ -392,8 +511,8 @@ struct RuleEditPage {
           }
           .width('100%')
           .padding(14)
-          .backgroundColor(Color.White)
-          .borderRadius(14)
+          .backgroundColor(AppTheme.surface)
+          .borderRadius(AppTheme.radiusL)
 
           Column({ space: 8 }) {
             this.sectionTitle('设备动作')
@@ -427,10 +546,10 @@ struct RuleEditPage {
             Row() {
               Text('启用第二、三个动作')
                 .fontSize(12)
-                .fontColor('#475569')
+                .fontColor(AppTheme.inkSecondary)
                 .layoutWeight(1)
               Toggle({ type: ToggleType.Switch, isOn: this.actionCount > 1 })
-                .selectedColor('#2563EB')
+                .selectedColor(AppTheme.primary)
                 .onChange((isOn: boolean) => {
                   this.actionCount = isOn ? 2 : 1;
                 })
@@ -496,17 +615,17 @@ struct RuleEditPage {
           }
           .width('100%')
           .padding(14)
-          .backgroundColor(Color.White)
-          .borderRadius(14)
+          .backgroundColor(AppTheme.surface)
+          .borderRadius(AppTheme.radiusL)
 
           Text('说明：优先级数值越大越先执行；同一设备的同一属性只会有一条规则生效，'
             + '被挤掉的规则会记录在执行日志的「冲突」里。')
             .fontSize(11)
-            .fontColor('#94A3B8')
+            .fontColor(AppTheme.inkMuted)
             .width('100%')
             .padding({ left: 4, right: 4 })
         }
-        .padding({ left: 14, right: 14, bottom: 24, top: 4 })
+          .padding({ left: 16, right: 16, bottom: 28, top: 4 })
         .width('100%')
       }
       .layoutWeight(1)
@@ -514,6 +633,6 @@ struct RuleEditPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F6FA')
+    .backgroundColor(AppTheme.bg)
   }
 }

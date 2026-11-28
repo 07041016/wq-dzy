@@ -1,21 +1,24 @@
 # 栖舍 Qishe · 智能宿舍联动实验室
 
 > 《鸿蒙高级应用开发工程师认证》期末大作业 · 主题三「联动实验室」
-> 面向智能宿舍的「当……就……」自动化规则编排 App，用 Mock 环境代替真实传感器与执行器。
+> 面向智能宿舍的「当……就……」自动化规则编排 App，用可交互环境数据代替真实传感器与执行器。
 >
 > - 仓库：<https://github.com/07041016/wq-dzy/tree/master>
 > - 作者：马瑶函（20230313211）· 独立完成
 > - 包名：`com.example.myhdzy`
 
-## 一、这个应用做什么
+## 一、作品说明
 
-宿舍里最麻烦的不是开灯关灯，而是"什么情况下该自动做什么"这条规矩。栖舍把这条规矩从人的记忆里搬到可编辑的规则里：
+宿舍里最麻烦的不是开灯关灯，而是“什么情况下该自动做什么”这条规矩。栖舍把这条规矩从人的记忆里搬到可编辑的规则里：
 
-- **环境模拟台**：温度、湿度、光照、噪声四路滑块，代替真实传感器；
+- **家庭总览**：首页集中展示室内环境、舒适分、设备状态与温度趋势；
+- **全屋速控**：按灯光、空调、风扇、窗帘分组批量切换设备；
+- **设备控制**：点按设备卡进入控制面板，可调整电源、模式和连续参数；
+- **环境模拟**：温度、湿度、光照、噪声四路滑块，代替真实传感器；
 - **规则引擎**：每条规则由 1~2 个条件 + 1~3 个设备动作组成，按优先级求值、裁决、留痕；
 - **冲突消解**：同一台设备的同一个属性只允许一条规则生效，被挤掉的规则写进日志的「冲突」；
-- **执行日志**：按"顺序 1、顺序 2……"记录触发条件、设备变化与冲突，可翻页、可清空；
-- **场景演练**：午休 / 夜读 / 离舍三组预设，一键把环境与设备拉回设定状态；
+- **执行日志**：按“顺序 1、顺序 2……”记录触发条件、设备变化与冲突，可筛选和清空；
+- **场景中心**：午休 / 夜读 / 离舍三组预设，根据当前环境给出执行建议；
 - **冷启动恢复**：关掉进程再打开，规则、设备状态、环境值、日志都还在。
 
 ## 二、功能清单
@@ -23,14 +26,17 @@
 | 能力 | 说明 | 代码位置 |
 | --- | --- | --- |
 | 4 类 5 台设备 | 顶灯 / 床头灯（照明）、空调（温控）、风扇（通风）、窗帘（遮光） | `model/Defaults.ets` |
-| 4 路环境可调 | 温度 −10~45 ℃、湿度 0~100 %、光照 0~2000 lx、噪声 0~100 dB | `pages/EnvPanelPage.ets` |
+| 4 路环境可调 | 温度 −10~45 ℃、湿度 0~100 %、光照 0~2000 lx、噪声 0~100 dB | `pages/HomePage.ets`、`components/EnvSliderRow.ets` |
 | 6 条规则（3 条双条件） | R-94 夜间自习、R-88 高温通风、R-75 晨起透光、R-60 午休助眠、R-45 闷湿排风（默认停用）、R-30 离舍断电 | `model/Defaults.ets` |
-| 规则新增与编辑 | 名称、优先级 1~99、冷却时间、条件组、动作组 | `pages/RuleEditPage.ets` |
+| 首页总览 | 环境概览、舒适分、温度趋势、设备状态与全屋速控 | `pages/HomePage.ets` |
+| 设备控制 | 4 类设备卡与底部控制面板，支持开关、模式和连续参数 | `components/DeviceTile.ets`、`components/DeviceIcon.ets` |
+| 规则新增与编辑 | 名称、优先级 1~99、冷却时间、条件组、动作组 | `pages/RuleListPage.ets`、`pages/RuleEditPage.ets` |
 | 规则引擎 | 过滤 → 求值 → 排序 → 冲突消解 → 冷却判定 → 生成 seq | `engine/` |
 | 冲突处理 | targetKey 占用 + priority 降序 + createdSeq 升序 | `engine/ConflictResolver.ets` |
-| 执行日志 | RDB 一张表，ts 倒序索引，上限 500 行 | `store/LogRepository.ets` |
+| 执行日志 | RDB 一张表，ts 倒序索引，上限 500 行；支持成功/冲突/跳过筛选 | `pages/LogPage.ets`、`store/LogRepository.ets` |
 | 持久化 | Preferences 四键（rules / devices / env / scenes）+ RDB 一表 | `store/` |
-| 单元测试 | Hypium 9 条：正常 3 / 边界 3 / 异常 3 | `entry/src/ohosTest/ets/test/RuleEngine.test.ets` |
+| 视觉与动效 | 统一主题、系统符号图标、弹簧动效、毛玻璃底栏与控制面板 | `common/AppTheme.ets`、`common/AppIcon.ets` |
+| 单元测试 | Hypium 10 条业务用例：正常 3 / 边界 4 / 异常 3，另含 1 条烟测 | `entry/src/test/RuleEngine.test.ets` |
 
 ## 三、开发环境
 
@@ -55,17 +61,17 @@ entry/src/main/ets/
 │                     SceneRepository（场景）、LogRepository（RDB 日志）
 ├── viewmodel/        Boot（冷启动恢复与落盘）、TickRunner（一次 tick 的执行入口）、
 │                     EnvStore（环境 clamp 与防抖）
-├── pages/            Index（Tabs 主界面）、EnvPanelPage、RuleListPage、
-│                     DevicePage、LogPage、RuleEditPage（路由页）
-├── components/       EnvSliderRow、DeviceChip、ChipRow、NumberField
-└── common/           Ui（Toast 与路由的统一封装）
+├── pages/            Index（Tabs 主界面）、HomePage、RuleListPage、
+│                     ScenePage、LogPage、RuleEditPage（路由页）
+├── components/       DeviceTile、DeviceIcon、EnvSliderRow、ChipRow、NumberField
+└── common/           AppTheme、AppIcon、Ui
 
 docs/
 ├── 软件需求说明书.md
 ├── HASHES.txt                    # 源码 SHA-256 指纹清单
 ├── 验收与测试记录.md             # 最终构建、测试和强杀恢复记录
-├── qishe-demo.mp4                # 67 秒模拟器演示录屏
-└── screenshots/                  # 模拟器实机截图（5 张）
+├── qishe-demo.mp4                # 模拟器演示录屏
+└── screenshots/                  # 当前版本实机截图
 ```
 
 ## 五、怎么跑起来
@@ -75,7 +81,7 @@ docs/
    `File → Project Structure → Project → Signing Configs → 勾选 Automatically generate signature`；
 3. 选择 Phone 模拟器或真机，点 Run；
 4. 首次启动会写入 6 条种子规则、5 台设备、3 组场景；
-5. 拖动「环境模拟台」的温度滑块到 28 ℃ 以上，观察顶灯 / 空调 / 风扇联动，切到「日志」页看"顺序 1、2、3"。
+5. 在首页点「环境模拟」拖动温度滑块到 28 ℃ 以上，观察设备卡状态变化，再切到「日志」页查看执行顺序。
 
 命令行构建与安装：
 
@@ -85,7 +91,7 @@ hdc install -r entry/build/default/outputs/default/entry-default-signed.hap
 hdc shell aa start -a EntryAbility -b com.example.myhdzy
 ```
 
-> 建议的验收路径：新建规则 → 调整 Mock 环境 → 观察联动与日志 → 碰到冲突后改优先级 → 保存场景 → 从最近任务划掉 → 重新打开确认状态还在。
+> 建议的验收路径：新建规则 → 调整环境 → 观察联动与日志 → 碰到冲突后改优先级 → 保存场景 → 从最近任务划掉 → 重新打开确认状态还在。
 
 ## 六、跑单元测试
 
@@ -93,10 +99,10 @@ hdc shell aa start -a EntryAbility -b com.example.myhdzy
 hvigorw --mode module -p module=entry@default test --no-daemon
 ```
 
-命令行入口使用 `entry/src/test/` 下的本地单测文件；同一套 9 条业务用例也保留在
+命令行入口使用 `entry/src/test/` 下的本地单测文件；同一套 10 条业务用例也保留在
 `entry/src/ohosTest/ets/test/RuleEngine.test.ets`，可在 DevEco 中作为设备测试运行。
 
-9 条用例覆盖：
+10 条业务用例覆盖：
 
 1. 正常：三条规则命中且按优先级排序
 2. 正常：目标值与当前值相同 → 幂等跳过
@@ -107,9 +113,10 @@ hvigorw --mode module -p module=entry@default test --no-daemon
 7. 异常：环境值 NaN → 不抛异常、不命中
 8. 异常：条件组为空 → 校验拒绝
 9. 异常：schemaVersion 不符 / JSON 损坏 → 回落 6 条种子规则
+10. 边界：当前时间不在规则生效时段 → 不参与求值
 
-本次验证在 DevEco 6.0.0 / Windows 本地 UnitTestArkTS 执行，结果为 9 条业务用例
-加 1 条模板烟测共 10 条通过、0 失败。用例输入由确定性对象字面量构造，`now`
+本次验证在 DevEco 6.0.0 / Windows 本地 UnitTestArkTS 执行，结果为 10 条业务用例
+加 1 条模板烟测共 11 条通过、0 失败。用例输入由确定性对象字面量构造，`now`
 由测试注入；当前测试集不依赖 `Hamock` 操作真实 RDB。持久化另由模拟器强杀重启验证。
 
 ## 七、持久化设计
@@ -128,25 +135,27 @@ hvigorw --mode module -p module=entry@default test --no-daemon
 
 | 文件 | 内容 |
 | --- | --- |
-| `01-env-panel.jpeg` | 环境模拟台：四路滑块、设备现状、场景演练、冲突提示 |
-| `02-rule-list.jpeg` | 规则列表：6 条规则、优先级徽标、启停开关、冲突提示 |
-| `03-device-panel.jpeg` | 设备面板：5 台设备、开关与属性步进 |
-| `04-exec-log.jpeg` | 执行日志：顺序 / 冲突 / 跳过三种标签与条件文本 |
-| `05-restore-after.jpeg` | 与 02 成对：`adb shell am force-stop` 后冷启动，仍显示"启用 4 条"、P75 仍停用 |
+| `01-home.jpeg` | 首页：环境概览、舒适分、快捷场景与设备入口 |
+| `02-control-center.jpeg` | 全屋速控：灯光、空调、风扇、窗帘分组切换 |
+| `03-rules.jpeg` | 自动化：规则总览、状态筛选、优先级与启停 |
+| `04-scenes.jpeg` | 场景：智能建议与三组场景卡 |
+| `05-logs.jpeg` | 日志：成功、冲突、跳过筛选与执行明细 |
+| `06-environment.jpeg` | 环境模拟：四路参数与控制反馈 |
+| `07-rule-editor.jpeg` | 规则编辑：自动化预览与条件、动作配置 |
+| `08-restore-after.jpeg` | 冷启动恢复后的规则状态 |
 
 ## 九、运行录屏
 
-`docs/qishe-demo.mp4` —— 67 秒，540×1164，4.45 fps，H.264（0.9 MB）。
+`docs/qishe-demo.mp4` —— 18 秒，750×1596，H.264（约 0.7 MB）。
 
 | 镜头 | 画面内容 | 观察点 |
 | --- | --- | --- |
-| 1 | 冷启动进入环境台 | 骨架屏一闪而过 → 恢复上次的规则与设备状态 |
-| 2 | 拖动温度滑块到 37 ℃ | 数值实时跟随；抬起约 300 ms 后顶灯/空调/风扇联动 |
-| 3 | 切「规则」页 | 顶部冲突提示条 + 6 条规则按 P94→P45 排列 |
-| 4 | 切「日志」页并上滑 | 顺序 1 / 冲突 / 跳过三种标签，条件栏写的是实际值 |
-| 5 | 切「设备」页 | 5 台设备的开关与属性步进 |
-| 6 | 回到「环境」页 | 设备现状与冲突提示条仍在 |
-| 7 | `am force-stop` 后冷启动 → 规则页 | 仍是"启用 4 条"、P75 仍停用，日志条数不减 |
+| 1 | 冷启动进入首页 | 环境概览、舒适分、快捷场景与设备状态正常恢复 |
+| 2 | 展开全屋速控 | 灯光、空调、风扇、窗帘四组状态可见并支持切换 |
+| 3 | 打开环境模拟并拖动温度 | 数值实时跟随，约 300 ms 后执行一次联动 |
+| 4 | 切「场景」页并执行夜读 | 环境与设备状态整体切换，显示执行反馈 |
+| 5 | 切「智能」页 | 查看规则总览、状态筛选、优先级与启停 |
+| 6 | 切「日志」页 | 查看成功、冲突、跳过和未命中记录 |
 
 > 录制环境：Phone 模拟器（API 26 镜像）。真机或其它环境可用下列命令录制：
 >

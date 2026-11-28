@@ -1,13 +1,16 @@
 import { common } from '@kit.AbilityKit';
+import { curves } from '@kit.ArkUI';
 import { Boot } from '../viewmodel/Boot';
-import { EnvPanelPage } from './EnvPanelPage';
+import { HomePage } from './HomePage';
 import { RuleListPage } from './RuleListPage';
-import { DevicePage } from './DevicePage';
+import { ScenePage } from './ScenePage';
 import { LogPage } from './LogPage';
+import { AppIcon } from '../common/AppIcon';
+import { AppTheme } from '../common/AppTheme';
 
 /**
- * 应用主界面：底部四个页签（环境 / 规则 / 设备 / 日志）。
- * 冷启动时先恢复数据，恢复完成前显示骨架屏，避免“先默认值后跳变”。
+ * 应用主界面：底部四个页签（首页 / 智能 / 场景 / 日志）。
+ * 冷启动先恢复数据，恢复完成前显示占位，避免“先默认值后跳变”。
  */
 @Entry
 @Component
@@ -28,39 +31,43 @@ struct Index {
     return false;
   }
 
-  private tabName(): string {
-    if (this.currentTab === 0) {
-      return '环境';
-    }
-    if (this.currentTab === 1) {
-      return '规则';
-    }
-    if (this.currentTab === 2) {
-      return '设备';
-    }
-    return '日志';
-  }
-
   @Builder
-  tabItem(title: string, position: number) {
-    Column({ space: 2 }) {
+  tabItem(icon: string, title: string, position: number) {
+    Column({ space: 4 }) {
+      Stack() {
+        if (this.currentTab === position) {
+          Circle({ width: 34, height: 34 })
+            .fill(AppTheme.primarySoft)
+        }
+        AppIcon({
+          name: icon,
+          iconSize: 21,
+          color: this.currentTab === position ? AppTheme.primary : '#A7A39C',
+          weight: this.currentTab === position ? 2.1 : 1.7,
+          effectSeed: this.currentTab === position ? position + 1 : 0
+        })
+      }
+      .width(38)
+      .height(34)
+
       Text(title)
-        .fontSize(11)
-        .fontColor(this.currentTab === position ? '#2563EB' : '#94A3B8')
+        .fontSize(10)
+        .fontColor(this.currentTab === position ? AppTheme.ink : '#A7A39C')
         .fontWeight(this.currentTab === position ? FontWeight.Bold : FontWeight.Normal)
     }
     .width('100%')
-    .height(52)
+    .height(70)
     .justifyContent(FlexAlign.Center)
+    .animation({ curve: curves.springMotion(0.34, 0.78) })
   }
 
   @Builder
   skeleton() {
     Column({ space: 12 }) {
-      LoadingProgress().width(48).height(48).color('#2563EB')
+      LoadingProgress().width(40).height(40).color('#FF6900')
       Text('正在恢复上次的规则与设备状态…')
         .fontSize(13)
-        .fontColor('#64748B')
+        .fontColor(AppTheme.inkMuted)
     }
     .width('100%')
     .height('100%')
@@ -69,52 +76,33 @@ struct Index {
 
   build() {
     Column() {
-      Row() {
-        Column({ space: 2 }) {
-          Text('栖舍 Qishe')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#0F172A')
-          Text('宿舍 A-302 · 智能联动实验室')
-            .fontSize(11)
-            .fontColor('#64748B')
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Text(this.tabName())
-          .fontSize(12)
-          .fontColor('#2563EB')
-          .backgroundColor('#EFF6FF')
-          .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-          .borderRadius(10)
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-
       Column() {
         if (!this.ready) {
           this.skeleton()
         } else {
           Tabs({ barPosition: BarPosition.End, index: this.currentTab, controller: this.controller }) {
             TabContent() {
-              EnvPanelPage()
-            }.tabBar(this.tabItem('环境', 0))
+              HomePage()
+            }.tabBar(this.tabItem('home', '首页', 0))
 
             TabContent() {
               RuleListPage()
-            }.tabBar(this.tabItem('规则', 1))
+            }.tabBar(this.tabItem('smart', '智能', 1))
 
             TabContent() {
-              DevicePage()
-            }.tabBar(this.tabItem('设备', 2))
+              ScenePage()
+            }.tabBar(this.tabItem('scene', '场景', 2))
 
             TabContent() {
               LogPage()
-            }.tabBar(this.tabItem('日志', 3))
+            }.tabBar(this.tabItem('log', '日志', 3))
           }
-          .barHeight(56)
+          .barHeight(78)
+          .barBackgroundColor('#EAFCFBF9')
+          .barBackgroundBlurStyle(BlurStyle.Thin)
+          .divider({ strokeWidth: 0, color: Color.Transparent })
           .scrollable(false)
+          .animationDuration(260)
           .onChange((index: number) => {
             this.currentTab = index;
           })
@@ -125,7 +113,6 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F6FA')
+    .backgroundColor(AppTheme.bg)
   }
 }
-
