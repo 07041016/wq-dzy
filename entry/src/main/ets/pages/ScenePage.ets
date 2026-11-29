@@ -149,30 +149,30 @@ export struct ScenePage {
             Column({ space: 15 }) {
               Row() {
                 Row({ space: 6 }) {
-                  AppIcon({ name: 'spark', iconSize: 16, color: '#4C2B00' })
+                  AppIcon({ name: 'spark', iconSize: 16, color: AppTheme.onPrimary })
                   Text('智能建议')
                     .fontSize(11)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor('#4C2B00')
+                    .fontColor(AppTheme.onPrimary)
                 }
                 .padding({ left: 9, right: 9, top: 5, bottom: 5 })
-                .backgroundColor('#35FFFFFF')
+                .backgroundColor('#26FFFFFF')
                 .borderRadius(12)
                 Blank()
                 Text(`当前 ${Fmt.num(this.env.temperature, 1)}℃`)
                   .fontSize(11)
-                  .fontColor('#9B5E20')
+                  .fontColor('#DCE7FF')
               }
               .width('100%')
 
               Column({ space: 5 }) {
                 Text('此刻建议')
                   .fontSize(12)
-                  .fontColor('#A96B2B')
+                  .fontColor('#DCE7FF')
                 Text(this.suggestionTitle())
                   .fontSize(23)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor('#2D1B0A')
+                  .fontColor(AppTheme.onPrimary)
                   .maxLines(2)
               }
               .alignItems(HorizontalAlign.Start)
@@ -182,9 +182,9 @@ export struct ScenePage {
                 Text('立即执行')
                   .fontSize(12)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(Color.White)
+              .fontColor(AppTheme.onPrimary)
                   .padding({ left: 16, right: 16, top: 9, bottom: 9 })
-                  .backgroundColor('#2C1C0D')
+              .backgroundColor('#26FFFFFF')
                   .borderRadius(15)
                   .onClick(() => {
                     this.applySuggestion();
@@ -192,7 +192,7 @@ export struct ScenePage {
                 Blank()
                 Text('根据亮度与温度推荐')
                   .fontSize(10)
-                  .fontColor('#A96B2B')
+                  .fontColor('#DCE7FF')
               }
               .width('100%')
             }
@@ -203,11 +203,11 @@ export struct ScenePage {
           .padding(18)
           .linearGradient({
             angle: 138,
-            colors: [['#FFE7B2', 0.0], ['#FFC879', 1.0]]
+            colors: [['#3B7BFF', 0.0], [AppTheme.primary, 1.0]]
           })
           .borderRadius(AppTheme.radiusXL)
           .clip(true)
-          .shadow({ radius: 20, color: '#20DFA93F', offsetX: 0, offsetY: 9 })
+          .shadow({ radius: 20, color: '#280A59F7', offsetX: 0, offsetY: 9 })
           .opacity(this.entered ? 1 : 0)
           .translate({ y: this.entered ? 0 : 14 })
           .animation({ duration: 400, curve: Curve.EaseOut })
@@ -292,18 +292,17 @@ struct SceneTile {
   };
 
   private gradientStart(): string {
-    const starts: string[] = ['#FFE4C4', '#E9E2FF', '#DDF5EC', '#DFEBFF', '#FFE8E0'];
+    const starts: string[] = ['#EAF2FF', '#DFEAFF', '#F0F5FF', '#E5EEFF', '#EDF4FF'];
     return starts[this.index % starts.length];
   }
 
   private gradientEnd(): string {
-    const ends: string[] = ['#FFB980', '#B8A8FF', '#8AD9C7', '#9BC3FF', '#FFB4A2'];
+    const ends: string[] = ['#C8DBFF', '#BCD2FF', '#D4E3FF', '#C4D8FF', '#D1E0FF'];
     return ends[this.index % ends.length];
   }
 
   private ink(): string {
-    const colors: string[] = ['#A94D0C', '#5D45C6', '#116F61', '#285FA7', '#A74432'];
-    return colors[this.index % colors.length];
+    return AppTheme.primary;
   }
 
   private icon(): string {
@@ -312,8 +311,7 @@ struct SceneTile {
   }
 
   private subInk(): string {
-    const colors: string[] = ['#9A5A2D', '#6754B8', '#317C6C', '#456E9B', '#945849'];
-    return colors[this.index % colors.length];
+    return AppTheme.primaryDeep;
   }
 
   private running(): number {
@@ -366,7 +364,7 @@ struct SceneTile {
           Text(this.scene.name)
             .fontSize(19)
             .fontWeight(FontWeight.Bold)
-            .fontColor('#342315')
+            .fontColor(AppTheme.ink)
             .maxLines(1)
           Text(`${Fmt.num(this.scene.env.temperature, 0)}℃ · ${Fmt.num(this.scene.env.humidity, 0)}% · ${this.running()} 台运行`)
             .fontSize(10)

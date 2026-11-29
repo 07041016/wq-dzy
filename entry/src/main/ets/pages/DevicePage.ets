@@ -2,6 +2,7 @@ import { Device, PROP_RANGES, EnvRange } from '../model/Types';
 import { DeviceReader, Fmt } from '../model/Readers';
 import { Defaults } from '../model/Defaults';
 import { RuleRepository } from '../store/RuleRepository';
+import { AppTheme } from '../common/AppTheme';
 
 /**
  * 设备面板：展示 4 类 5 台设备，可手动开关与步进调整属性。
@@ -74,32 +75,32 @@ export struct DevicePage {
     Row() {
       Text(this.propLabel(prop))
         .fontSize(12)
-        .fontColor('#64748B')
+        .fontColor(AppTheme.inkMuted)
         .width(52)
       Text(Fmt.deviceProp(dev, prop))
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#0F172A')
+        .fontColor(AppTheme.ink)
         .layoutWeight(1)
         .textAlign(TextAlign.End)
       Text('−')
         .fontSize(16)
-        .fontColor('#2563EB')
+        .fontColor(AppTheme.primary)
         .width(34)
         .height(28)
         .textAlign(TextAlign.Center)
-        .backgroundColor('#EFF6FF')
+        .backgroundColor(AppTheme.primarySoft)
         .borderRadius(8)
         .onClick(() => {
           this.bump(dev, prop, -delta);
         })
       Text('+')
         .fontSize(16)
-        .fontColor('#2563EB')
+        .fontColor(AppTheme.primary)
         .width(34)
         .height(28)
         .textAlign(TextAlign.Center)
-        .backgroundColor('#EFF6FF')
+        .backgroundColor(AppTheme.primarySoft)
         .borderRadius(8)
         .margin({ left: 8 })
         .onClick(() => {
@@ -117,13 +118,13 @@ export struct DevicePage {
         Text(dev.name)
           .fontSize(15)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#0F172A')
+          .fontColor(AppTheme.ink)
           .layoutWeight(1)
         Text(dev.power ? '开' : '关')
           .fontSize(11)
-          .fontColor(dev.power ? '#16A34A' : '#94A3B8')
+          .fontColor(dev.power ? AppTheme.success : AppTheme.inkMuted)
         Toggle({ type: ToggleType.Switch, isOn: dev.power })
-          .selectedColor('#2563EB')
+          .selectedColor(AppTheme.primary)
           .onChange((isOn: boolean) => {
             this.togglePower(dev, isOn);
           })
@@ -132,7 +133,7 @@ export struct DevicePage {
 
       Text(`${dev.room} · ${this.kindText(dev.kind)}`)
         .fontSize(10)
-        .fontColor('#94A3B8')
+        .fontColor(AppTheme.inkMuted)
         .width('100%')
 
       if (this.hasProp(dev, 'brightness')) {

@@ -18,31 +18,13 @@ export struct DeviceTile {
   onOpen: (id: string) => void = (id: string) => {
   };
 
-  /** 开启态按设备类型取色，四种颜色区分四类设备 */
+  /** 开启态使用统一的品牌色，设备类型由图标区分。 */
   private solidColor(): string {
-    if (this.device.kind === 'light') {
-      return '#FF8A3D';
-    }
-    if (this.device.kind === 'ac') {
-      return '#4C8DFF';
-    }
-    if (this.device.kind === 'fan') {
-      return '#25B7A5';
-    }
-    return '#846DEB';
+    return AppTheme.primary;
   }
 
   private deepColor(): string {
-    if (this.device.kind === 'light') {
-      return '#FF5B13';
-    }
-    if (this.device.kind === 'ac') {
-      return '#2F6FEA';
-    }
-    if (this.device.kind === 'fan') {
-      return '#128E82';
-    }
-    return '#6B55D3';
+    return AppTheme.primaryDeep;
   }
 
   private hasProp(key: string): boolean {
@@ -90,12 +72,30 @@ export struct DeviceTile {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
+      Row()
+        .width(118)
+        .height(118)
+        .borderRadius(59)
+        .backgroundColor(this.pressed
+          ? (this.device.power ? '#22FFFFFF' : AppTheme.primarySoft)
+          : '#00FFFFFF')
+        .blur(20)
+        .offset({ x: 70, y: 28 })
+        .hitTestBehavior(HitTestMode.None)
+        .animation({ duration: 180, curve: Curve.EaseOut })
+
       Circle({ width: 154, height: 154 })
         .fill('#14FFFFFF')
+        .opacity(this.pressed ? 1 : 0.68)
         .offset({ x: 102, y: -56 })
+        .hitTestBehavior(HitTestMode.None)
+        .animation({ duration: 180, curve: Curve.EaseOut })
       Circle({ width: 76, height: 76 })
         .fill('#0CFFFFFF')
+        .opacity(this.pressed ? 1 : 0.6)
         .offset({ x: -32, y: 104 })
+        .hitTestBehavior(HitTestMode.None)
+        .animation({ duration: 180, curve: Curve.EaseOut })
 
       Column() {
         Row() {
@@ -107,8 +107,8 @@ export struct DeviceTile {
           })
           Blank()
           Toggle({ type: ToggleType.Switch, isOn: this.device.power })
-            .selectedColor(this.device.power ? '#FFFFFF' : '#E7E5E0')
-            .switchPointColor(this.device.power ? this.solidColor() : '#ACAAA5')
+            .selectedColor(this.device.power ? '#FFFFFF' : AppTheme.surfaceSoft)
+            .switchPointColor(this.device.power ? this.solidColor() : AppTheme.inkFaint)
             .width(42)
             .height(24)
             .onChange(() => {
@@ -140,7 +140,7 @@ export struct DeviceTile {
             .fontWeight(FontWeight.Medium)
             .fontColor(this.device.power ? Color.White : AppTheme.inkMuted)
             .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-            .backgroundColor(this.device.power ? '#26FFFFFF' : '#F2F1EE')
+            .backgroundColor(this.device.power ? '#26FFFFFF' : AppTheme.surfaceSoft)
             .borderRadius(10)
         }
         .width('100%')
@@ -159,10 +159,17 @@ export struct DeviceTile {
         ? [[this.solidColor(), 0.0], [this.deepColor(), 1.0]]
         : [[AppTheme.surface, 0.0], [AppTheme.surface, 1.0]]
     })
+    .border({
+      width: 0.8,
+      color: this.device.power ? '#38FFFFFF' : AppTheme.surface
+    })
     .borderRadius(AppTheme.radiusL)
+    .clip(true)
     .shadow({
-      radius: this.device.power ? 18 : 10,
-      color: this.device.power ? '#25FF6A1A' : '#0B000000',
+      radius: this.pressed ? 24 : (this.device.power ? 18 : 10),
+      color: this.pressed
+        ? (this.device.power ? this.solidColor() + '55' : AppTheme.primarySoft)
+        : (this.device.power ? '#280A59F7' : '#0B000000'),
       offsetX: 0,
       offsetY: 8
     })

@@ -155,7 +155,7 @@ export struct LogPage {
       return AppTheme.warning;
     }
     if (!row.matched) {
-      return '#AFA9A0';
+      return AppTheme.inkMuted;
     }
     return AppTheme.success;
   }
@@ -168,7 +168,7 @@ export struct LogPage {
       return AppTheme.warningSoft;
     }
     if (!row.matched) {
-      return '#F4F2EE';
+      return AppTheme.surfaceSoft;
     }
     return AppTheme.successSoft;
   }
@@ -269,7 +269,7 @@ export struct LogPage {
             .width(26)
           Text(this.resultText(row))
             .fontSize(11)
-            .fontColor(row.conflicts.length > 0 ? '#94630B' : AppTheme.inkMuted)
+            .fontColor(row.conflicts.length > 0 ? AppTheme.warning : AppTheme.inkMuted)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
@@ -278,7 +278,7 @@ export struct LogPage {
       }
       .width('100%')
       .padding(11)
-      .backgroundColor('#F8F7F4')
+      .backgroundColor(AppTheme.surfaceSoft)
       .borderRadius(13)
     }
     .width('100%')

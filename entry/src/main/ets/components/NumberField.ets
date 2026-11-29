@@ -1,3 +1,5 @@
+import { AppTheme } from '../common/AppTheme';
+
 /** 数值输入行：规则编辑器里的阈值、动作目标值都用它。 */
 @Component
 export struct NumberField {
@@ -11,14 +13,14 @@ export struct NumberField {
     Row() {
       Text(this.label)
         .fontSize(11)
-        .fontColor('#9B9891')
+        .fontColor(AppTheme.inkMuted)
         .width(64)
       TextInput({ text: this.value, placeholder: '0' })
         .type(InputType.Number)
         .fontSize(13)
         .height(34)
         .layoutWeight(1)
-        .backgroundColor('#F0EFEB')
+        .backgroundColor(AppTheme.surfaceSoft)
         .borderRadius(10)
         .padding({ left: 10, right: 10 })
         .onChange((v: string) => {
@@ -27,7 +29,7 @@ export struct NumberField {
       if (this.unit.length > 0) {
         Text(this.unit)
           .fontSize(11)
-          .fontColor('#9B9891')
+          .fontColor(AppTheme.inkMuted)
           .width(28)
           .textAlign(TextAlign.End)
       }

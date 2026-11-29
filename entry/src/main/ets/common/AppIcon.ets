@@ -4,7 +4,7 @@
 @Component
 export struct AppIcon {
   @Prop name: string = 'home';
-  @Prop color: string = '#171717';
+  @Prop color: string = '#E5000000';
   @Prop iconSize: number = 24;
   @Prop weight: number = 1.8;
   @Prop effectSeed: number = 0;

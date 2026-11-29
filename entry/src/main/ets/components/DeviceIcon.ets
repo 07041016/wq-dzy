@@ -1,13 +1,15 @@
 ﻿/**
- * 设备图标：浅色底 + 同色系深色图形，贴近主流智能家居 App 的图标处理。
+ * 设备图标：浅色底 + 品牌色图形，设备差异由系统符号表达。
  * 全部用基础图形拼出来，不依赖图片或字体；关闭时整体转灰。
  */
+import { AppTheme } from '../common/AppTheme';
+
 @Component
 export struct DeviceIcon {
   @Prop kind: string = 'light';
   @Prop active: boolean = true;
   @Prop box: number = 44;
-  /** light：浅底彩图（白卡上用）；solid：半透明白底白图（橙色磁贴上用） */
+  /** light：浅底图标（白卡上用）；solid：半透明白底白图（品牌色磁贴上用） */
   @Prop mode: string = 'light';
 
   private bgColor(): string {
@@ -15,18 +17,9 @@ export struct DeviceIcon {
       return '#2BFFFFFF';
     }
     if (!this.active) {
-      return '#F2F1EE';
+      return AppTheme.surfaceSoft;
     }
-    if (this.kind === 'light') {
-      return '#FFF3E0';
-    }
-    if (this.kind === 'ac') {
-      return '#E8F2FF';
-    }
-    if (this.kind === 'fan') {
-      return '#E4F7F5';
-    }
-    return '#F1EDFF';
+    return AppTheme.primarySoft;
   }
 
   private fgColor(): string {
@@ -34,18 +27,9 @@ export struct DeviceIcon {
       return '#FFFFFF';
     }
     if (!this.active) {
-      return '#C0C4CC';
+      return AppTheme.inkMuted;
     }
-    if (this.kind === 'light') {
-      return '#FF8A00';
-    }
-    if (this.kind === 'ac') {
-      return '#3482FF';
-    }
-    if (this.kind === 'fan') {
-      return '#12A8A0';
-    }
-    return '#7B61FF';
+    return AppTheme.primary;
   }
 
   private commands(): string {

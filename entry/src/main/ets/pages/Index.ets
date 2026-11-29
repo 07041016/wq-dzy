@@ -16,34 +16,22 @@ import { AppTheme } from '../common/AppTheme';
 @Component
 struct Index {
   @StorageProp('appReady') ready: boolean = false;
+  @StorageProp('topSafeAreaPx') topSafeAreaPx: number = 0;
   @State currentTab: number = 0;
   @State pressedTab: number = -1;
   private controller: TabsController = new TabsController();
 
+  private topSafeArea(): number {
+    const inset: number = this.getUIContext().px2vp(this.topSafeAreaPx);
+    return inset > 0 ? Math.max(inset, 24) : 24;
+  }
+
   private tabAccent(position: number): string {
-    if (position === 1) {
-      return '#D88B26';
-    }
-    if (position === 2) {
-      return '#7564DF';
-    }
-    if (position === 3) {
-      return '#229B87';
-    }
-    return '#F05A0A';
+    return AppTheme.primary;
   }
 
   private tabSoft(position: number): string {
-    if (position === 1) {
-      return '#FFF3D8';
-    }
-    if (position === 2) {
-      return '#F0EDFF';
-    }
-    if (position === 3) {
-      return '#E7F8F3';
-    }
-    return '#FFF0E5';
+    return AppTheme.primarySoft;
   }
 
   aboutToAppear(): void {
@@ -75,8 +63,8 @@ struct Index {
             color: this.currentTab === position ? '#DFFFFFFF' : '#70FFFFFF'
           })
           .shadow({
-            radius: this.currentTab === position ? 14 : 8,
-            color: '#18B9753F',
+            radius: this.pressedTab === position ? 20 : (this.currentTab === position ? 14 : 8),
+            color: this.pressedTab === position ? this.tabAccent(position) + '32' : '#18B9753F',
             offsetX: 0,
             offsetY: 4
           })
@@ -86,13 +74,13 @@ struct Index {
         AppIcon({
           name: icon,
           iconSize: 21,
-          color: this.currentTab === position ? this.tabAccent(position) : '#817D76',
+          color: this.currentTab === position ? this.tabAccent(position) : AppTheme.inkMuted,
           weight: this.currentTab === position ? 2.2 : 1.7,
           effectSeed: this.currentTab === position ? position + 1 : 0
         })
         Text(title)
           .fontSize(9)
-          .fontColor(this.currentTab === position ? this.tabAccent(position) : '#817D76')
+          .fontColor(this.currentTab === position ? this.tabAccent(position) : AppTheme.inkMuted)
           .fontWeight(this.currentTab === position ? FontWeight.Bold : FontWeight.Medium)
       }
       .scale({
@@ -123,11 +111,21 @@ struct Index {
     Stack({ alignContent: Alignment.Center }) {
       Circle({ width: 136, height: 136 })
         .fill(this.tabSoft(this.currentTab))
-        .opacity(0.76)
-        .blur(18)
+        .opacity(0.62)
+        .blur(22)
         .translate({ x: -142 + this.currentTab * 94.5, y: 18 })
         .hitTestBehavior(HitTestMode.None)
         .animation({ curve: curves.springMotion(0.42, 0.8) })
+
+      Row()
+        .width('100%')
+        .height('100%')
+        .borderRadius(31)
+        .linearGradient({
+          angle: 152,
+          colors: [['#42FFFFFF', 0.0], ['#00FFFFFF', 0.52], ['#14FFFFFF', 1.0]]
+        })
+        .hitTestBehavior(HitTestMode.None)
 
       Row() {
         this.tabItem('home', '首页', 0)
@@ -151,18 +149,18 @@ struct Index {
     .height(62)
     .padding(5)
     .backgroundEffect({
-      radius: 30,
-      saturation: 1.6,
-      brightness: 1.12,
-      color: '#78FFFFFF',
+      radius: 34,
+      saturation: 1.7,
+      brightness: 1.14,
+      color: '#6EFFFFFF',
       adaptiveColor: AdaptiveColor.AVERAGE
     })
-    .backgroundColor('#16FFFFFF')
-    .border({ width: 0.8, color: '#E8FFFFFF' })
+    .backgroundColor('#12FFFFFF')
+    .border({ width: 0.9, color: '#F2FFFFFF' })
     .borderRadius(31)
     .shadow({
-      radius: 32,
-      color: '#332A1A0A',
+      radius: 34,
+      color: '#382A1A0A',
       offsetX: 0,
       offsetY: 13
     })
@@ -173,7 +171,7 @@ struct Index {
   @Builder
   skeleton() {
     Column({ space: 12 }) {
-      LoadingProgress().width(40).height(40).color('#FF6900')
+      LoadingProgress().width(40).height(40).color(AppTheme.primary)
       Text('正在恢复上次的规则与设备状态…')
         .fontSize(13)
         .fontColor(AppTheme.inkMuted)
@@ -226,6 +224,7 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.topSafeArea() })
     .backgroundColor(AppTheme.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }

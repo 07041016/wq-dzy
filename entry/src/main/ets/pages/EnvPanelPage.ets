@@ -7,6 +7,7 @@ import { Boot } from '../viewmodel/Boot';
 import { EnvSliderRow } from '../components/EnvSliderRow';
 import { DeviceChip } from '../components/DeviceChip';
 import { Ui } from '../common/Ui';
+import { AppTheme } from '../common/AppTheme';
 import { util } from '@kit.ArkTS';
 
 /**
@@ -79,9 +80,9 @@ export struct EnvPanelPage {
       Column({ space: 12 }) {
         Column({ space: 2 }) {
           Row() {
-            Text('实时环境').fontSize(15).fontWeight(FontWeight.Bold).fontColor('#0F172A')
+            Text('实时环境').fontSize(15).fontWeight(FontWeight.Bold).fontColor(AppTheme.ink)
             Blank()
-            Text('4 项可调').fontSize(11).fontColor('#94A3B8')
+            Text('4 项可调').fontSize(11).fontColor(AppTheme.inkMuted)
           }
           .width('100%')
           .padding({ bottom: 4 })
@@ -137,38 +138,38 @@ export struct EnvPanelPage {
         }
         .width('100%')
         .padding(14)
-        .backgroundColor(Color.White)
+        .backgroundColor(AppTheme.surface)
         .borderRadius(14)
 
         Row() {
           Text(this.lastPlan.length > 0 ? this.lastPlan : '等待环境变化…')
             .fontSize(12)
-            .fontColor('#1D4ED8')
+            .fontColor(AppTheme.primary)
             .layoutWeight(1)
         }
         .width('100%')
         .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-        .backgroundColor('#EFF6FF')
+        .backgroundColor(AppTheme.primarySoft)
         .borderRadius(10)
 
         if (this.conflictTip.length > 0) {
           Column({ space: 2 }) {
-            Text('⚠ 控制目标冲突').fontSize(12).fontWeight(FontWeight.Bold).fontColor('#B45309')
-            Text(this.conflictTip).fontSize(11).fontColor('#B45309')
+            Text('⚠ 控制目标冲突').fontSize(12).fontWeight(FontWeight.Bold).fontColor(AppTheme.warning)
+            Text(this.conflictTip).fontSize(11).fontColor(AppTheme.warning)
           }
           .alignItems(HorizontalAlign.Start)
           .width('100%')
           .padding(10)
-          .backgroundColor('#FFFBEB')
+          .backgroundColor(AppTheme.warningSoft)
           .borderRadius(10)
-          .border({ width: 1, color: '#F59E0B' })
+          .border({ width: 1, color: AppTheme.warning })
         }
 
         Column({ space: 6 }) {
           Row() {
-            Text('设备现状').fontSize(15).fontWeight(FontWeight.Bold).fontColor('#0F172A')
+            Text('设备现状').fontSize(15).fontWeight(FontWeight.Bold).fontColor(AppTheme.ink)
             Blank()
-            Text(`${this.devices.length} 台`).fontSize(11).fontColor('#94A3B8')
+            Text(`${this.devices.length} 台`).fontSize(11).fontColor(AppTheme.inkMuted)
           }
           .width('100%')
 
@@ -181,16 +182,16 @@ export struct EnvPanelPage {
         }
         .width('100%')
         .padding(14)
-        .backgroundColor(Color.White)
+        .backgroundColor(AppTheme.surface)
         .borderRadius(14)
 
         Column({ space: 6 }) {
           Row() {
-            Text('场景演练').fontSize(15).fontWeight(FontWeight.Bold).fontColor('#0F172A')
+            Text('场景演练').fontSize(15).fontWeight(FontWeight.Bold).fontColor(AppTheme.ink)
             Blank()
             Text('另存当前 →')
               .fontSize(11)
-              .fontColor('#2563EB')
+              .fontColor(AppTheme.primary)
               .onClick(() => {
                 this.saveScene();
               })
@@ -201,10 +202,10 @@ export struct EnvPanelPage {
             ForEach(this.scenes, (scene: SceneProfile) => {
               Text(scene.name)
                 .fontSize(12)
-                .fontColor(this.activeSceneId === scene.id ? Color.White : '#1D4ED8')
+                .fontColor(this.activeSceneId === scene.id ? AppTheme.onPrimary : AppTheme.primary)
                 .padding({ left: 14, right: 14, top: 7, bottom: 7 })
                 .margin({ right: 8, bottom: 8 })
-                .backgroundColor(this.activeSceneId === scene.id ? '#2563EB' : '#EFF6FF')
+                .backgroundColor(this.activeSceneId === scene.id ? AppTheme.primary : AppTheme.primarySoft)
                 .borderRadius(16)
                 .onClick(() => {
                   this.applyScene(scene);
@@ -215,7 +216,7 @@ export struct EnvPanelPage {
         }
         .width('100%')
         .padding(14)
-        .backgroundColor(Color.White)
+        .backgroundColor(AppTheme.surface)
         .borderRadius(14)
       }
       .padding({ left: 14, right: 14, bottom: 20, top: 4 })

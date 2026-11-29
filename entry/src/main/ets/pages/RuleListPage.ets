@@ -109,19 +109,11 @@ export struct RuleListPage {
   }
 
   private ruleTint(index: number): string {
-    const values: string[] = [
-      AppTheme.primarySoft, AppTheme.blueSoft, AppTheme.successSoft,
-      AppTheme.violetSoft, AppTheme.warningSoft, AppTheme.dangerSoft
-    ];
-    return values[index % values.length];
+    return AppTheme.primarySoft;
   }
 
   private ruleInk(index: number): string {
-    const values: string[] = [
-      AppTheme.primary, AppTheme.blue, AppTheme.success,
-      AppTheme.violet, AppTheme.warning, AppTheme.danger
-    ];
-    return values[index % values.length];
+    return AppTheme.primary;
   }
 
   @Builder
@@ -185,7 +177,7 @@ export struct RuleListPage {
           .width('100%')
           Row({ space: 5 }) {
             Circle({ width: 5, height: 5 })
-              .fill(rule.enabled ? AppTheme.success : '#C8C5BF')
+              .fill(rule.enabled ? AppTheme.success : AppTheme.inkFaint)
             Text(rule.enabled ? '自动运行中' : '已暂停')
               .fontSize(10)
               .fontColor(rule.enabled ? AppTheme.success : AppTheme.inkMuted)
@@ -241,7 +233,7 @@ export struct RuleListPage {
       }
       .width('100%')
       .padding(12)
-      .backgroundColor('#F8F7F4')
+      .backgroundColor(AppTheme.surfaceSoft)
       .borderRadius(14)
     }
     .width('100%')
@@ -280,7 +272,7 @@ export struct RuleListPage {
         .padding({ left: 14, right: 16, top: 9, bottom: 9 })
         .backgroundColor(AppTheme.primary)
         .borderRadius(18)
-        .shadow({ radius: 12, color: '#28FF6A1A', offsetX: 0, offsetY: 6 })
+        .shadow({ radius: 12, color: '#280A59F7', offsetX: 0, offsetY: 6 })
         .onClick(() => {
           this.openEditor('');
         })
@@ -300,7 +292,7 @@ export struct RuleListPage {
               Row() {
                 Column({ space: 4 }) {
                   Row({ space: 6 }) {
-                    Circle({ width: 6, height: 6 }).fill('#24A58F')
+                    Circle({ width: 6, height: 6 }).fill(AppTheme.success)
                     Text('自动化引擎在线')
                       .fontSize(11)
                       .fontColor('#BFFFFFFF')
@@ -354,7 +346,7 @@ export struct RuleListPage {
                   Text(this.conflictTip.length > 0 ? '注意' : '稳定')
                     .fontSize(17)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor(this.conflictTip.length > 0 ? '#FFD08E' : '#8DE2D4')
+                    .fontColor(this.conflictTip.length > 0 ? AppTheme.warning : AppTheme.success)
                   Text('冲突状态')
                     .fontSize(9)
                     .fontColor('#AFFFFFFF')
@@ -373,7 +365,7 @@ export struct RuleListPage {
           .padding(18)
           .linearGradient({
             angle: 140,
-            colors: [['#2A2927', 0.0], ['#151515', 1.0]]
+            colors: [['#1D2D4E', 0.0], ['#101B32', 1.0]]
           })
           .borderRadius(AppTheme.radiusXL)
           .clip(true)
@@ -426,12 +418,12 @@ export struct RuleListPage {
               .height(34)
               Text(this.conflictTip)
                 .fontSize(11)
-                .fontColor('#8A610F')
+                .fontColor(AppTheme.warning)
                 .layoutWeight(1)
             }
             .width('100%')
             .padding(12)
-            .backgroundColor('#FFF8E9')
+            .backgroundColor(AppTheme.warningSoft)
             .borderRadius(16)
           }
 

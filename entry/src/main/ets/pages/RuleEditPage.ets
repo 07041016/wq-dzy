@@ -24,6 +24,7 @@ const OP_LABELS: string[] = ['≥', '>', '≤', '<', '='];
 @Component
 struct RuleEditPage {
   @StorageProp('deviceList') devices: Device[] = Defaults.devices();
+  @StorageProp('topSafeAreaPx') topSafeAreaPx: number = 0;
   @State ruleId: string = '';
   @State ruleName: string = '';
   @State priority: number = 70;
@@ -48,6 +49,11 @@ struct RuleEditPage {
   @State a3Device: string = 'd-fan';
   @State a3Prop: string = 'speed';
   @State a3Value: string = '2';
+
+  private topSafeArea(): number {
+    const inset: number = this.getUIContext().px2vp(this.topSafeAreaPx);
+    return inset > 0 ? Math.max(inset, 24) : 24;
+  }
 
   aboutToAppear(): void {
     const id: string = Ui.ruleIdParam(this.getUIContext());
@@ -309,7 +315,7 @@ struct RuleEditPage {
           .backgroundColor(AppTheme.primary)
           .padding({ left: 16, right: 16, top: 9, bottom: 9 })
           .borderRadius(16)
-          .shadow({ radius: 10, color: '#26FF6A1A', offsetX: 0, offsetY: 5 })
+          .shadow({ radius: 10, color: '#260A59F7', offsetX: 0, offsetY: 5 })
           .onClick(() => {
             this.save();
           })
@@ -323,15 +329,15 @@ struct RuleEditPage {
           Column({ space: 10 }) {
             Row() {
               Row({ space: 6 }) {
-                AppIcon({ name: 'smart', iconSize: 15, color: '#FFB173' })
+                AppIcon({ name: 'smart', iconSize: 15, color: '#BBD2FF' })
                 Text('自动化预览')
                   .fontSize(11)
-                  .fontColor('#E9DED4')
+                  .fontColor('#DDE8FF')
               }
               Blank()
               Text(this.ruleId.length > 0 ? '编辑中' : '草稿')
                 .fontSize(9)
-                .fontColor('#C6B8AC')
+                .fontColor('#B7C8E9')
                 .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                 .backgroundColor('#1AFFFFFF')
                 .borderRadius(9)
@@ -345,19 +351,19 @@ struct RuleEditPage {
             Text(`当 ${EnvText.of(this.c1Key)} ${this.c1Op} ${this.c1Value}`
               + `${this.hasSecond ? ` ${this.logic === 'and' ? '且' : '或'} ${EnvText.of(this.c2Key)} ${this.c2Op} ${this.c2Value}` : ''}`)
               .fontSize(12)
-              .fontColor('#BDB2A9')
+                .fontColor('#B7C8E9')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Row({ space: 14 }) {
               Text(`${this.actionCount} 个动作`)
                 .fontSize(10)
-                .fontColor('#D7C9BE')
+                .fontColor('#D6E2F7')
               Text(this.cooldownMs === 0 ? '无冷却' : `冷却 ${Math.round(this.cooldownMs / 1000)} 秒`)
                 .fontSize(10)
-                .fontColor('#D7C9BE')
+                .fontColor('#D6E2F7')
               Text(`优先级 P${Math.round(this.priority)}`)
                 .fontSize(10)
-                .fontColor('#FFB173')
+                .fontColor('#BBD2FF')
             }
           }
           .alignItems(HorizontalAlign.Start)
@@ -365,7 +371,7 @@ struct RuleEditPage {
           .padding(16)
           .linearGradient({
             angle: 140,
-            colors: [['#302B27', 0.0], ['#181513', 1.0]]
+            colors: [['#1D2D4E', 0.0], ['#101B32', 1.0]]
           })
           .borderRadius(AppTheme.radiusL)
           .shadow({ radius: 18, color: '#1A000000', offsetX: 0, offsetY: 8 })
@@ -633,6 +639,7 @@ struct RuleEditPage {
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.topSafeArea() })
     .backgroundColor(AppTheme.bg)
   }
 }

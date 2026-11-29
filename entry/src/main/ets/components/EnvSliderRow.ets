@@ -5,6 +5,8 @@
  * 必须做成 @Component + @Prop，才能让父组件状态变化时刷新数值；
  * @Builder 的按值传参不会随状态更新，拖动后数字会停在旧值。
  */
+import { AppTheme } from '../common/AppTheme';
+
 @Component
 export struct EnvSliderRow {
   @Prop label: string = '';
@@ -22,12 +24,12 @@ export struct EnvSliderRow {
       Row() {
         Text(this.label)
           .fontSize(13)
-          .fontColor('#66645F')
+          .fontColor(AppTheme.inkSecondary)
           .width(52)
         Text(`${Fmt.num(this.value, this.digits)} ${this.unit}`)
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#171717')
+          .fontColor(AppTheme.ink)
           .layoutWeight(1)
           .textAlign(TextAlign.End)
       }
@@ -41,8 +43,8 @@ export struct EnvSliderRow {
         style: SliderStyle.OutSet
       })
         .width('100%')
-        .selectedColor('#FF6A1A')
-        .trackColor('#F0EFEB')
+        .selectedColor(AppTheme.primary)
+        .trackColor(AppTheme.surfaceSoft)
         .blockColor(Color.White)
         .onChange((changed: number, mode: SliderChangeMode) => {
           this.onValue(changed);

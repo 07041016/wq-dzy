@@ -349,22 +349,10 @@ export struct HomePage {
   }
 
   private sceneInk(index: number): string {
-    if (index % 3 === 1) {
-      return AppTheme.violet;
-    }
-    if (index % 3 === 2) {
-      return AppTheme.success;
-    }
     return AppTheme.primary;
   }
 
   private sceneSoft(index: number): string {
-    if (index % 3 === 1) {
-      return AppTheme.violetSoft;
-    }
-    if (index % 3 === 2) {
-      return AppTheme.successSoft;
-    }
     return AppTheme.primarySoft;
   }
 
@@ -462,7 +450,7 @@ export struct HomePage {
     }
     .height(64)
     .padding({ left: 10, right: 10 })
-    .backgroundColor(this.groupActive(kind) ? tint : '#F8F7F4')
+    .backgroundColor(this.groupActive(kind) ? tint : AppTheme.surface)
     .borderRadius(16)
     .animation({ curve: curves.springMotion(0.32, 0.8) })
     .onClick(() => {
@@ -497,7 +485,7 @@ export struct HomePage {
 
       Stack() {
         Circle({ width: 116, height: 116 })
-          .fill(device.power ? '#12FF6A1A' : '#0A000000')
+          .fill(device.power ? AppTheme.primaryContainer : AppTheme.surfaceMuted)
         Circle({ width: 92, height: 92 })
           .fill(device.power ? AppTheme.primary : AppTheme.surfaceSoft)
         AppIcon({
@@ -888,16 +876,16 @@ export struct HomePage {
                 }
                 .width('48.5%')
                 Column() {
-                  this.groupTile('ac', '空调', 'wind', AppTheme.blueSoft, AppTheme.blue)
+                  this.groupTile('ac', '空调', 'wind', AppTheme.primarySoft, AppTheme.primary)
                 }
                 .width('48.5%')
                 .margin({ bottom: 8 })
                 Column() {
-                  this.groupTile('fan', '风扇', 'fan', AppTheme.successSoft, AppTheme.success)
+                  this.groupTile('fan', '风扇', 'fan', AppTheme.primarySoft, AppTheme.primary)
                 }
                 .width('48.5%')
                 Column() {
-                  this.groupTile('curtain', '窗帘', 'curtain', AppTheme.violetSoft, AppTheme.violet)
+                  this.groupTile('curtain', '窗帘', 'curtain', AppTheme.primarySoft, AppTheme.primary)
                 }
                 .width('48.5%')
               }
@@ -905,7 +893,7 @@ export struct HomePage {
             }
             .width('100%')
             .padding(14)
-            .backgroundColor('#EFFFFEFC')
+            .backgroundColor(AppTheme.surface)
             .backgroundBlurStyle(BlurStyle.Thin)
             .borderRadius(AppTheme.radiusL)
             .shadow({ radius: 14, color: '#0A000000', offsetX: 0, offsetY: 6 })
@@ -1003,11 +991,11 @@ export struct HomePage {
           .padding(20)
           .linearGradient({
             angle: 138,
-            colors: [['#FF8A37', 0.0], ['#FF4D00', 1.0]]
+            colors: [['#3B7BFF', 0.0], [AppTheme.primary, 1.0]]
           })
           .borderRadius(AppTheme.radiusXL)
           .clip(true)
-          .shadow({ radius: 24, color: '#28FF6A1A', offsetX: 0, offsetY: 12 })
+          .shadow({ radius: 24, color: '#280A59F7', offsetX: 0, offsetY: 12 })
           .opacity(this.entered ? 1 : 0)
           .translate({ y: this.entered ? 0 : 14 })
           .animation({ duration: 420, curve: Curve.EaseOut })
@@ -1067,7 +1055,7 @@ export struct HomePage {
                   .width(11)
                   .height(this.barHeight(value))
                   .borderRadius(6)
-                  .backgroundColor(this.isPeak(index) ? AppTheme.primary : '#FFD8C0')
+                  .backgroundColor(this.isPeak(index) ? AppTheme.primary : AppTheme.primaryContainer)
                   .animation({ curve: curves.springMotion(0.34, 0.82) })
               }, (value: number, index: number) => `${index}-${value}`)
             }
@@ -1117,10 +1105,10 @@ export struct HomePage {
           }
 
           Row({ space: 10 }) {
-            this.quickAction('sliders', '模拟环境', '#EDF3FF', () => {
+            this.quickAction('sliders', '模拟环境', AppTheme.primarySoft, () => {
               this.showEnv = true;
             })
-            this.quickAction('wind', '一键通风', AppTheme.successSoft, () => {
+            this.quickAction('wind', '一键通风', AppTheme.primarySoft, () => {
               this.ventilate();
             })
             this.quickAction('power', '全屋关闭', AppTheme.primarySoft, () => {

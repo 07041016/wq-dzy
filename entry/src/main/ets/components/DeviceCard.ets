@@ -1,6 +1,7 @@
 import { Device } from '../model/Types';
 import { Fmt } from '../model/Readers';
 import { DeviceIcon } from './DeviceIcon';
+import { AppTheme } from '../common/AppTheme';
 
 /**
  * 设备小卡：三列网格里的一格。
@@ -41,20 +42,20 @@ export struct DeviceCard {
       Text(this.device.name)
         .fontSize(12)
         .fontWeight(FontWeight.Medium)
-        .fontColor(this.device.power ? '#1A1A1A' : '#9AA0A6')
+        .fontColor(this.device.power ? AppTheme.ink : AppTheme.inkMuted)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       Text(this.summary())
         .fontSize(10)
-        .fontColor(this.device.power ? '#FF6900' : '#B0B4BA')
+        .fontColor(this.device.power ? AppTheme.primary : AppTheme.inkMuted)
         .maxLines(1)
         .width('100%')
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
     .padding(12)
-    .backgroundColor(Color.White)
+    .backgroundColor(AppTheme.surface)
     .borderRadius(12)
     .onClick(() => {
       this.onOpen(this.device.id);
