@@ -227,5 +227,6 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(AppTheme.bg)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }

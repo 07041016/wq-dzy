@@ -35,7 +35,7 @@
 | 冲突处理 | targetKey 占用 + priority 降序 + createdSeq 升序 | `engine/ConflictResolver.ets` |
 | 执行日志 | RDB 一张表，ts 倒序索引，上限 500 行；支持成功/冲突/跳过筛选 | `pages/LogPage.ets`、`store/LogRepository.ets` |
 | 持久化 | Preferences 四键（rules / devices / env / scenes）+ RDB 一表 | `store/` |
-| 视觉与动效 | 统一主题、系统符号图标、弹簧动效、柔光玻璃悬浮底栏与控制面板 | `pages/Index.ets`、`common/AppTheme.ets`、`common/AppIcon.ets` |
+| 视觉与动效 | 全屏沉浸、统一主题、系统符号图标、弹簧动效、柔光玻璃悬浮底栏与控制面板 | `pages/Index.ets`、`common/AppTheme.ets`、`common/AppIcon.ets` |
 | 单元测试 | Hypium 10 条业务用例：正常 3 / 边界 4 / 异常 3，另含 1 条烟测 | `entry/src/test/RuleEngine.test.ets` |
 
 ## 三、开发环境
