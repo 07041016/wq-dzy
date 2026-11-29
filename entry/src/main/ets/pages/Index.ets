@@ -17,7 +17,34 @@ import { AppTheme } from '../common/AppTheme';
 struct Index {
   @StorageProp('appReady') ready: boolean = false;
   @State currentTab: number = 0;
+  @State pressedTab: number = -1;
   private controller: TabsController = new TabsController();
+
+  private tabAccent(position: number): string {
+    if (position === 1) {
+      return '#D88B26';
+    }
+    if (position === 2) {
+      return '#7564DF';
+    }
+    if (position === 3) {
+      return '#229B87';
+    }
+    return '#F05A0A';
+  }
+
+  private tabSoft(position: number): string {
+    if (position === 1) {
+      return '#FFF3D8';
+    }
+    if (position === 2) {
+      return '#F0EDFF';
+    }
+    if (position === 3) {
+      return '#E7F8F3';
+    }
+    return '#FFF0E5';
+  }
 
   aboutToAppear(): void {
     const ctx = this.getUIContext().getHostContext();
@@ -34,34 +61,57 @@ struct Index {
   @Builder
   tabItem(icon: string, title: string, position: number) {
     Stack() {
-      if (this.currentTab === position) {
+      if (this.currentTab === position || this.pressedTab === position) {
         Row()
           .width('100%')
           .height(52)
           .borderRadius(25)
-          .backgroundColor('#F2FFF1E7')
-          .border({ width: 0.8, color: '#A8FFFFFF' })
+          .linearGradient({
+            angle: 145,
+            colors: [[this.tabSoft(position), 0.0], ['#D9FFFFFF', 1.0]]
+          })
+          .border({
+            width: this.currentTab === position ? 0.8 : 0.4,
+            color: this.currentTab === position ? '#DFFFFFFF' : '#70FFFFFF'
+          })
+          .shadow({
+            radius: this.currentTab === position ? 14 : 8,
+            color: '#18B9753F',
+            offsetX: 0,
+            offsetY: 4
+          })
       }
 
       Column({ space: 2 }) {
         AppIcon({
           name: icon,
           iconSize: 21,
-          color: this.currentTab === position ? AppTheme.primary : '#8F8B84',
+          color: this.currentTab === position ? this.tabAccent(position) : '#817D76',
           weight: this.currentTab === position ? 2.2 : 1.7,
           effectSeed: this.currentTab === position ? position + 1 : 0
         })
         Text(title)
           .fontSize(9)
-          .fontColor(this.currentTab === position ? '#6F3108' : '#8F8B84')
+          .fontColor(this.currentTab === position ? this.tabAccent(position) : '#817D76')
           .fontWeight(this.currentTab === position ? FontWeight.Bold : FontWeight.Medium)
       }
+      .scale({
+        x: this.pressedTab === position ? 0.94 : 1,
+        y: this.pressedTab === position ? 0.94 : 1
+      })
       .translate({ y: this.currentTab === position ? -1 : 0 })
     }
     .layoutWeight(1)
     .height(52)
     .borderRadius(25)
     .animation({ curve: curves.springMotion(0.34, 0.78) })
+    .onTouch((event: TouchEvent) => {
+      if (event.type === TouchType.Down) {
+        this.pressedTab = position;
+      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        this.pressedTab = -1;
+      }
+    })
     .onClick(() => {
       this.currentTab = position;
       this.controller.changeIndex(position);
@@ -71,6 +121,14 @@ struct Index {
   @Builder
   floatingDock() {
     Stack({ alignContent: Alignment.Center }) {
+      Circle({ width: 136, height: 136 })
+        .fill(this.tabSoft(this.currentTab))
+        .opacity(0.76)
+        .blur(18)
+        .translate({ x: -142 + this.currentTab * 94.5, y: 18 })
+        .hitTestBehavior(HitTestMode.None)
+        .animation({ curve: curves.springMotion(0.42, 0.8) })
+
       Row() {
         this.tabItem('home', '首页', 0)
         this.tabItem('smart', '智能', 1)
@@ -94,20 +152,21 @@ struct Index {
     .padding(5)
     .backgroundEffect({
       radius: 30,
-      saturation: 1.45,
-      brightness: 1.1,
-      color: '#82FFFFFF',
+      saturation: 1.6,
+      brightness: 1.12,
+      color: '#78FFFFFF',
       adaptiveColor: AdaptiveColor.AVERAGE
     })
-    .backgroundColor('#12FFFFFF')
-    .border({ width: 0.8, color: '#D9FFFFFF' })
+    .backgroundColor('#16FFFFFF')
+    .border({ width: 0.8, color: '#E8FFFFFF' })
     .borderRadius(31)
     .shadow({
-      radius: 28,
-      color: '#3320160D',
+      radius: 32,
+      color: '#332A1A0A',
       offsetX: 0,
-      offsetY: 11
+      offsetY: 13
     })
+    .clip(true)
     .margin({ bottom: 16 })
   }
 
