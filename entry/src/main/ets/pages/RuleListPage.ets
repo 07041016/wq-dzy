@@ -458,7 +458,7 @@ export struct RuleListPage {
           }
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 26 })
+        .padding({ left: 16, right: 16, bottom: 104 })
       }
       .width('100%')
       .layoutWeight(1)

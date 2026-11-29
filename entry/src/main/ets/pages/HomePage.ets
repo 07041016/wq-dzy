@@ -1169,7 +1169,7 @@ export struct HomePage {
           .width('100%')
         }
         .width('100%')
-        .padding({ left: AppTheme.pagePadding, right: AppTheme.pagePadding, top: 8, bottom: 28 })
+        .padding({ left: AppTheme.pagePadding, right: AppTheme.pagePadding, top: 8, bottom: 108 })
       }
       .width('100%')
       .height('100%')

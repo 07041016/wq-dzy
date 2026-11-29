@@ -269,7 +269,7 @@ export struct ScenePage {
           .borderRadius(AppTheme.radiusM)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 28 })
+        .padding({ left: 16, right: 16, bottom: 108 })
       }
       .width('100%')
       .layoutWeight(1)

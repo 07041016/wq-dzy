@@ -33,32 +33,82 @@ struct Index {
 
   @Builder
   tabItem(icon: string, title: string, position: number) {
-    Column({ space: 4 }) {
-      Stack() {
-        if (this.currentTab === position) {
-          Circle({ width: 34, height: 34 })
-            .fill(AppTheme.primarySoft)
-        }
+    Stack() {
+      if (this.currentTab === position) {
+        Row()
+          .width('100%')
+          .height(52)
+          .borderRadius(25)
+          .backgroundColor('#F2FFF1E7')
+          .border({ width: 0.8, color: '#A8FFFFFF' })
+      }
+
+      Column({ space: 2 }) {
         AppIcon({
           name: icon,
           iconSize: 21,
-          color: this.currentTab === position ? AppTheme.primary : '#A7A39C',
-          weight: this.currentTab === position ? 2.1 : 1.7,
+          color: this.currentTab === position ? AppTheme.primary : '#8F8B84',
+          weight: this.currentTab === position ? 2.2 : 1.7,
           effectSeed: this.currentTab === position ? position + 1 : 0
         })
+        Text(title)
+          .fontSize(9)
+          .fontColor(this.currentTab === position ? '#6F3108' : '#8F8B84')
+          .fontWeight(this.currentTab === position ? FontWeight.Bold : FontWeight.Medium)
       }
-      .width(38)
-      .height(34)
-
-      Text(title)
-        .fontSize(10)
-        .fontColor(this.currentTab === position ? AppTheme.ink : '#A7A39C')
-        .fontWeight(this.currentTab === position ? FontWeight.Bold : FontWeight.Normal)
+      .translate({ y: this.currentTab === position ? -1 : 0 })
     }
-    .width('100%')
-    .height(70)
-    .justifyContent(FlexAlign.Center)
+    .layoutWeight(1)
+    .height(52)
+    .borderRadius(25)
     .animation({ curve: curves.springMotion(0.34, 0.78) })
+    .onClick(() => {
+      this.currentTab = position;
+      this.controller.changeIndex(position);
+    })
+  }
+
+  @Builder
+  floatingDock() {
+    Stack({ alignContent: Alignment.Center }) {
+      Row() {
+        this.tabItem('home', '首页', 0)
+        this.tabItem('smart', '智能', 1)
+        this.tabItem('scene', '场景', 2)
+        this.tabItem('log', '日志', 3)
+      }
+      .width('100%')
+      .height(52)
+      .padding({ left: 3, right: 3 })
+
+      Row()
+        .width('62%')
+        .height(1)
+        .borderRadius(1)
+        .backgroundColor('#CFFFFFFF')
+        .translate({ y: -29 })
+        .hitTestBehavior(HitTestMode.None)
+    }
+    .width('92%')
+    .height(62)
+    .padding(5)
+    .backgroundEffect({
+      radius: 30,
+      saturation: 1.45,
+      brightness: 1.1,
+      color: '#82FFFFFF',
+      adaptiveColor: AdaptiveColor.AVERAGE
+    })
+    .backgroundColor('#12FFFFFF')
+    .border({ width: 0.8, color: '#D9FFFFFF' })
+    .borderRadius(31)
+    .shadow({
+      radius: 28,
+      color: '#3320160D',
+      offsetX: 0,
+      offsetY: 11
+    })
+    .margin({ bottom: 16 })
   }
 
   @Builder
@@ -75,7 +125,7 @@ struct Index {
   }
 
   build() {
-    Column() {
+    Stack({ alignContent: Alignment.Bottom }) {
       Column() {
         if (!this.ready) {
           this.skeleton()
@@ -97,9 +147,8 @@ struct Index {
               LogPage()
             }.tabBar(this.tabItem('log', '日志', 3))
           }
-          .barHeight(78)
-          .barBackgroundColor('#EAFCFBF9')
-          .barBackgroundBlurStyle(BlurStyle.Thin)
+          .barHeight(0)
+          .barBackgroundColor(Color.Transparent)
           .divider({ strokeWidth: 0, color: Color.Transparent })
           .scrollable(false)
           .animationDuration(260)
@@ -109,7 +158,12 @@ struct Index {
         }
       }
       .width('100%')
-      .layoutWeight(1)
+      .height('100%')
+      .padding({ bottom: 0 })
+
+      if (this.ready) {
+        this.floatingDock()
+      }
     }
     .width('100%')
     .height('100%')

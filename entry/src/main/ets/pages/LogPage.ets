@@ -384,7 +384,7 @@ export struct LogPage {
               }, (row: ExecutionRecord) => `${row.id}-${row.ts}-${this.filterMode}`)
             }
             .width('100%')
-            .padding({ bottom: 26 })
+            .padding({ bottom: 104 })
           }
           .width('100%')
           .layoutWeight(1)
