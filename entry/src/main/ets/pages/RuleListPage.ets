@@ -146,7 +146,7 @@ export struct RuleListPage {
     Column({ space: 13 }) {
       Row({ space: 11 }) {
         Stack() {
-          Circle({ width: 44, height: 44 }).fill(this.ruleTint(index))
+          Circle({ width: 44, height: 44 }).foregroundColor(this.ruleTint(index))
           AppIcon({
             name: this.ruleIcon(rule.name),
             iconSize: 22,
@@ -177,7 +177,7 @@ export struct RuleListPage {
           .width('100%')
           Row({ space: 5 }) {
             Circle({ width: 5, height: 5 })
-              .fill(rule.enabled ? AppTheme.success : AppTheme.inkFaint)
+              .foregroundColor(rule.enabled ? AppTheme.success : AppTheme.inkFaint)
             Text(rule.enabled ? '自动运行中' : '已暂停')
               .fontSize(10)
               .fontColor(rule.enabled ? AppTheme.success : AppTheme.inkMuted)
@@ -284,7 +284,7 @@ export struct RuleListPage {
         Column({ space: 14 }) {
           Stack({ alignContent: Alignment.TopStart }) {
             Circle({ width: 180, height: 180 })
-              .fill('#12FFFFFF')
+              .foregroundColor('#12FFFFFF')
               .offset({ x: 250, y: -94 })
               .hitTestBehavior(HitTestMode.None)
 
@@ -292,7 +292,7 @@ export struct RuleListPage {
               Row() {
                 Column({ space: 4 }) {
                   Row({ space: 6 }) {
-                    Circle({ width: 6, height: 6 }).fill(AppTheme.success)
+                    Circle({ width: 6, height: 6 }).foregroundColor(AppTheme.success)
                     Text('自动化引擎在线')
                       .fontSize(11)
                       .fontColor('#BFFFFFFF')
@@ -313,7 +313,7 @@ export struct RuleListPage {
                 .layoutWeight(1)
 
                 Stack() {
-                  Circle({ width: 54, height: 54 }).fill('#1AFFFFFF')
+                  Circle({ width: 54, height: 54 }).foregroundColor('#1AFFFFFF')
                   AppIcon({ name: 'smart', iconSize: 27, color: '#FFFFFF' })
                 }
               }
@@ -408,7 +408,7 @@ export struct RuleListPage {
           if (this.conflictTip.length > 0 && this.filterMode === 0) {
             Row({ space: 10 }) {
               Stack() {
-                Circle({ width: 34, height: 34 }).fill(AppTheme.warningSoft)
+                Circle({ width: 34, height: 34 }).foregroundColor(AppTheme.warningSoft)
                 Text('!')
                   .fontSize(15)
                   .fontWeight(FontWeight.Bold)
@@ -430,7 +430,7 @@ export struct RuleListPage {
           if (this.sorted().length === 0) {
             Column({ space: 9 }) {
               Stack() {
-                Circle({ width: 58, height: 58 }).fill(AppTheme.surfaceSoft)
+                Circle({ width: 58, height: 58 }).foregroundColor(AppTheme.surfaceSoft)
                 AppIcon({ name: 'smart', iconSize: 27, color: AppTheme.inkMuted })
               }
               Text('这个分组还没有规则')

@@ -1,4 +1,4 @@
-﻿import { Device } from '../model/Types';
+import { Device } from '../model/Types';
 import { Fmt } from '../model/Readers';
 import { DeviceIcon } from './DeviceIcon';
 import { AppTheme } from '../common/AppTheme';
@@ -85,13 +85,13 @@ export struct DeviceTile {
         .animation({ duration: 180, curve: Curve.EaseOut })
 
       Circle({ width: 154, height: 154 })
-        .fill('#14FFFFFF')
+        .foregroundColor('#14FFFFFF')
         .opacity(this.pressed ? 1 : 0.68)
         .offset({ x: 102, y: -56 })
         .hitTestBehavior(HitTestMode.None)
         .animation({ duration: 180, curve: Curve.EaseOut })
       Circle({ width: 76, height: 76 })
-        .fill('#0CFFFFFF')
+        .foregroundColor('#0CFFFFFF')
         .opacity(this.pressed ? 1 : 0.6)
         .offset({ x: -32, y: 104 })
         .hitTestBehavior(HitTestMode.None)

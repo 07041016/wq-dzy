@@ -211,7 +211,7 @@ export struct LogPage {
     Column({ space: 11 }) {
       Row({ space: 10 }) {
         Stack() {
-          Circle({ width: 38, height: 38 }).fill(this.tagSoft(row))
+          Circle({ width: 38, height: 38 }).foregroundColor(this.tagSoft(row))
           AppIcon({
             name: row.skipped ? 'clock' : (row.conflicts.length > 0 ? 'smart' : 'check'),
             iconSize: 19,
@@ -303,7 +303,7 @@ export struct LogPage {
         .layoutWeight(1)
 
         Stack() {
-          Circle({ width: 42, height: 42 }).fill(AppTheme.surface)
+          Circle({ width: 42, height: 42 }).foregroundColor(AppTheme.surface)
           AppIcon({ name: 'trash', iconSize: 20, color: AppTheme.ink })
         }
         .width(42)
@@ -334,7 +334,7 @@ export struct LogPage {
         if (this.logs.length === 0) {
           Column({ space: 9 }) {
             Stack() {
-              Circle({ width: 70, height: 70 }).fill(AppTheme.surfaceSoft)
+              Circle({ width: 70, height: 70 }).foregroundColor(AppTheme.surfaceSoft)
               AppIcon({ name: 'log', iconSize: 32, color: AppTheme.inkMuted, weight: 1.6 })
             }
             Text('暂无执行记录')

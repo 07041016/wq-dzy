@@ -138,11 +138,11 @@ export struct ScenePage {
         Column({ space: 14 }) {
           Stack({ alignContent: Alignment.TopStart }) {
             Circle({ width: 220, height: 220 })
-              .fill('#10FFFFFF')
+              .foregroundColor('#10FFFFFF')
               .offset({ x: 245, y: -105 })
               .hitTestBehavior(HitTestMode.None)
             Circle({ width: 92, height: 92 })
-              .fill('#0FFFFFFF')
+              .foregroundColor('#0FFFFFFF')
               .offset({ x: -26, y: 132 })
               .hitTestBehavior(HitTestMode.None)
 
@@ -223,7 +223,7 @@ export struct ScenePage {
             Blank()
             if (this.activeSceneId.length > 0) {
               Row({ space: 4 }) {
-                Circle({ width: 5, height: 5 }).fill(AppTheme.success)
+                Circle({ width: 5, height: 5 }).foregroundColor(AppTheme.success)
                 Text('场景已生效')
                   .fontSize(10)
                   .fontColor(AppTheme.success)
@@ -246,7 +246,7 @@ export struct ScenePage {
 
           Row({ space: 10 }) {
             Stack() {
-              Circle({ width: 40, height: 40 }).fill(AppTheme.blueSoft)
+              Circle({ width: 40, height: 40 }).foregroundColor(AppTheme.blueSoft)
               AppIcon({ name: 'clock', iconSize: 20, color: AppTheme.blue })
             }
             .width(40)
@@ -321,18 +321,18 @@ struct SceneTile {
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       Circle({ width: 120, height: 120 })
-        .fill('#24FFFFFF')
+        .foregroundColor('#24FFFFFF')
         .offset({ x: 118, y: -48 })
         .hitTestBehavior(HitTestMode.None)
       Circle({ width: 66, height: 66 })
-        .fill('#18FFFFFF')
+        .foregroundColor('#18FFFFFF')
         .offset({ x: -22, y: 126 })
         .hitTestBehavior(HitTestMode.None)
 
       Column({ space: 12 }) {
         Row() {
           Stack() {
-            Circle({ width: 42, height: 42 }).fill('#2CFFFFFF')
+            Circle({ width: 42, height: 42 }).foregroundColor('#2CFFFFFF')
             AppIcon({ name: this.icon(), iconSize: 22, color: this.ink(), weight: 1.9 })
           }
           .width(42)
@@ -340,7 +340,7 @@ struct SceneTile {
           Blank()
           if (this.active) {
             Row({ space: 4 }) {
-              Circle({ width: 5, height: 5 }).fill(this.ink())
+              Circle({ width: 5, height: 5 }).foregroundColor(this.ink())
               Text('生效中')
                 .fontSize(9)
                 .fontWeight(FontWeight.Bold)
@@ -351,7 +351,7 @@ struct SceneTile {
             .borderRadius(11)
           } else {
             Stack() {
-              Circle({ width: 28, height: 28 }).fill('#2CFFFFFF')
+              Circle({ width: 28, height: 28 }).foregroundColor('#2CFFFFFF')
               AppIcon({ name: 'chevron', iconSize: 14, color: this.ink(), weight: 2 })
             }
           }

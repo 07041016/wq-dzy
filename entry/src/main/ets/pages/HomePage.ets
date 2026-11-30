@@ -361,14 +361,14 @@ export struct HomePage {
     Column({ space: 9 }) {
       Row() {
         Stack() {
-          Circle({ width: 34, height: 34 }).fill(this.sceneSoft(index))
+          Circle({ width: 34, height: 34 }).foregroundColor(this.sceneSoft(index))
           AppIcon({ name: this.sceneIcon(index), iconSize: 19, color: this.sceneInk(index), weight: 1.8 })
         }
         .width(34)
         .height(34)
         Blank()
         if (this.activeSceneId === scene.id) {
-          Circle({ width: 7, height: 7 }).fill(this.sceneInk(index))
+          Circle({ width: 7, height: 7 }).foregroundColor(this.sceneInk(index))
         }
       }
       .width('100%')
@@ -406,7 +406,7 @@ export struct HomePage {
   quickAction(icon: string, label: string, tint: string, action: () => void) {
     Column({ space: 7 }) {
       Stack() {
-        Circle({ width: 38, height: 38 }).fill(tint)
+        Circle({ width: 38, height: 38 }).foregroundColor(tint)
         AppIcon({ name: icon, iconSize: 20, color: AppTheme.ink, weight: 1.8 })
       }
       .width(38)
@@ -425,7 +425,7 @@ export struct HomePage {
     Row({ space: 11 }) {
       Stack() {
         Circle({ width: 40, height: 40 })
-          .fill(this.groupActive(kind) ? tint : AppTheme.surfaceSoft)
+          .foregroundColor(this.groupActive(kind) ? tint : AppTheme.surfaceSoft)
         AppIcon({
           name: icon,
           iconSize: 20,
@@ -485,9 +485,9 @@ export struct HomePage {
 
       Stack() {
         Circle({ width: 116, height: 116 })
-          .fill(device.power ? AppTheme.primaryContainer : AppTheme.surfaceMuted)
+          .foregroundColor(device.power ? AppTheme.primaryContainer : AppTheme.surfaceMuted)
         Circle({ width: 92, height: 92 })
-          .fill(device.power ? AppTheme.primary : AppTheme.surfaceSoft)
+          .foregroundColor(device.power ? AppTheme.primary : AppTheme.surfaceSoft)
         AppIcon({
           name: 'power',
           iconSize: 36,
@@ -508,7 +508,7 @@ export struct HomePage {
           .fontWeight(FontWeight.Medium)
           .fontColor(device.power ? AppTheme.primary : AppTheme.inkMuted)
         if (device.power) {
-          Circle({ width: 5, height: 5 }).fill(AppTheme.success)
+          Circle({ width: 5, height: 5 }).foregroundColor(AppTheme.success)
         }
       }
 
@@ -604,7 +604,7 @@ export struct HomePage {
   statusCard() {
     Row({ space: 15 }) {
       Stack() {
-        Circle({ width: 68, height: 68 }).fill(AppTheme.surfaceSoft)
+        Circle({ width: 68, height: 68 }).foregroundColor(AppTheme.surfaceSoft)
         Progress({ value: this.comfortScore(), total: 100, type: ProgressType.Ring })
           .width(68)
           .height(68)
@@ -679,7 +679,7 @@ export struct HomePage {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         Stack() {
-          Circle({ width: 38, height: 38 }).fill(AppTheme.primarySoft)
+          Circle({ width: 38, height: 38 }).foregroundColor(AppTheme.primarySoft)
           AppIcon({ name: 'sliders', iconSize: 20, color: AppTheme.primary })
         }
       }
@@ -809,7 +809,7 @@ export struct HomePage {
                   .fontWeight(FontWeight.Bold)
                   .fontColor(AppTheme.ink)
                 Row({ space: 5 }) {
-                  Circle({ width: 5, height: 5 }).fill(AppTheme.success)
+                  Circle({ width: 5, height: 5 }).foregroundColor(AppTheme.success)
                   Text(`宿舍 A-302 · ${this.devices.length} 台设备`)
                     .fontSize(11)
                     .fontColor(AppTheme.inkMuted)
@@ -820,7 +820,7 @@ export struct HomePage {
 
               Row({ space: 8 }) {
                 Stack() {
-                  Circle({ width: 42, height: 42 }).fill(AppTheme.surface)
+                  Circle({ width: 42, height: 42 }).foregroundColor(AppTheme.surface)
                   AppIcon({ name: 'search', iconSize: 20, color: AppTheme.ink, weight: 1.9 })
                 }
                 .width(42)
@@ -831,7 +831,7 @@ export struct HomePage {
                 })
 
                 Stack() {
-                  Circle({ width: 42, height: 42 }).fill(AppTheme.surface)
+                  Circle({ width: 42, height: 42 }).foregroundColor(AppTheme.surface)
                   AppIcon({ name: 'more', iconSize: 20, color: AppTheme.ink })
                 }
                 .width(42)
@@ -902,18 +902,18 @@ export struct HomePage {
           // 环境概览：大号温度作为视觉锚点，其余三项保持低噪声
           Stack({ alignContent: Alignment.TopStart }) {
             Circle({ width: 220, height: 220 })
-              .fill('#12FFFFFF')
+              .foregroundColor('#12FFFFFF')
               .offset({ x: 230, y: -100 })
               .hitTestBehavior(HitTestMode.None)
             Circle({ width: 120, height: 120 })
-              .fill('#0EFFFFFF')
+              .foregroundColor('#0EFFFFFF')
               .offset({ x: -56, y: 150 })
               .hitTestBehavior(HitTestMode.None)
 
             Column({ space: 14 }) {
               Row() {
                 Row({ space: 7 }) {
-                  Circle({ width: 6, height: 6 }).fill(Color.White)
+                  Circle({ width: 6, height: 6 }).foregroundColor(Color.White)
                   Text('室内环境')
                     .fontSize(12)
                     .fontWeight(FontWeight.Medium)
@@ -1073,7 +1073,7 @@ export struct HomePage {
             Row({ space: 11 }) {
               Stack() {
                 Circle({ width: 40, height: 40 })
-                  .fill(this.conflictTip.length > 0 ? AppTheme.warningSoft : AppTheme.successSoft)
+                  .foregroundColor(this.conflictTip.length > 0 ? AppTheme.warningSoft : AppTheme.successSoft)
                 AppIcon({
                   name: this.conflictTip.length > 0 ? 'smart' : 'check',
                   iconSize: 19,

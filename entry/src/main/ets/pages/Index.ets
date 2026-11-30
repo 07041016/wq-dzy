@@ -110,7 +110,7 @@ struct Index {
   floatingDock() {
     Stack({ alignContent: Alignment.Center }) {
       Circle({ width: 136, height: 136 })
-        .fill(this.tabSoft(this.currentTab))
+        .foregroundColor(this.tabSoft(this.currentTab))
         .opacity(0.62)
         .blur(22)
         .translate({ x: -142 + this.currentTab * 94.5, y: 18 })

@@ -289,7 +289,7 @@ struct RuleEditPage {
     Column() {
       Row({ space: 11 }) {
         Stack() {
-          Circle({ width: 38, height: 38 }).fill(AppTheme.surface)
+          Circle({ width: 38, height: 38 }).foregroundColor(AppTheme.surface)
           AppIcon({ name: 'back', iconSize: 19, color: AppTheme.ink, weight: 2 })
         }
         .width(38)
