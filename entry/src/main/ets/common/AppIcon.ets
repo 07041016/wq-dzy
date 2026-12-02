@@ -4,7 +4,7 @@
 @Component
 export struct AppIcon {
   @Prop name: string = 'home';
-  @Prop color: string = '#E5000000';
+  @Prop color: ResourceColor = '#E5000000';
   @Prop iconSize: number = 24;
   @Prop weight: number = 1.8;
   @Prop effectSeed: number = 0;
@@ -158,6 +158,7 @@ export struct AppIcon {
   build() {
     SymbolGlyph(this.symbol())
       .fontSize(this.iconSize)
+      .maxFontScale(1)
       .fontColor([this.color])
       .fontWeight(this.weight >= 2 ? FontWeight.Bold : FontWeight.Medium)
       .symbolEffect(new ScaleSymbolEffect(EffectScope.WHOLE, EffectDirection.UP), this.effectSeed)
@@ -165,4 +166,3 @@ export struct AppIcon {
       .height(this.iconSize)
   }
 }
-

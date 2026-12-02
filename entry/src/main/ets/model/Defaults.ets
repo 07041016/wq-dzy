@@ -11,23 +11,23 @@ export class Defaults {
     const now: number = Date.now();
     return [
       {
-        id: 'd-light-ceiling', kind: DeviceKind.LIGHT, name: '顶灯', room: 'A-302',
+        id: 'd-light-ceiling', kind: DeviceKind.LIGHT, name: '顶灯', room: '起居区',
         power: true, props: { 'brightness': 80, 'colorTemp': 4000, 'mode': 1 }, updatedAt: now
       },
       {
-        id: 'd-light-bed', kind: DeviceKind.LIGHT, name: '床头灯', room: 'A-302',
+        id: 'd-light-bed', kind: DeviceKind.LIGHT, name: '床头灯', room: '休息区',
         power: false, props: { 'brightness': 60, 'colorTemp': 3000, 'mode': 0 }, updatedAt: now
       },
       {
-        id: 'd-ac', kind: DeviceKind.AC, name: '空调', room: 'A-302',
+        id: 'd-ac', kind: DeviceKind.AC, name: '空调', room: '起居区',
         power: true, props: { 'temperature': 26, 'mode': 0 }, updatedAt: now
       },
       {
-        id: 'd-fan', kind: DeviceKind.FAN, name: '风扇', room: 'A-302',
+        id: 'd-fan', kind: DeviceKind.FAN, name: '风扇', room: '休息区',
         power: true, props: { 'speed': 2, 'mode': 0 }, updatedAt: now
       },
       {
-        id: 'd-curtain', kind: DeviceKind.CURTAIN, name: '窗帘', room: 'A-302',
+        id: 'd-curtain', kind: DeviceKind.CURTAIN, name: '窗帘', room: '阳台',
         power: true, props: { 'position': 0 }, updatedAt: now
       }
     ];

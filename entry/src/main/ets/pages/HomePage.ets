@@ -1,4 +1,4 @@
-import { Device, EnvKey, EnvSnapshot, SceneProfile } from '../model/Types';
+import { ChipItem, Device, EnvKey, EnvSnapshot, ExecutionPlan, SceneProfile } from '../model/Types';
 import { DeviceReader, EnvReader, Fmt } from '../model/Readers';
 import { Defaults } from '../model/Defaults';
 import { EnvStore } from '../viewmodel/EnvStore';
@@ -7,6 +7,8 @@ import { RuleRepository } from '../store/RuleRepository';
 import { EnvSliderRow } from '../components/EnvSliderRow';
 import { DeviceTile } from '../components/DeviceTile';
 import { DeviceIcon } from '../components/DeviceIcon';
+import { AppSwitch } from '../components/AppSwitch';
+import { ChipRow } from '../components/ChipRow';
 import { AppIcon } from '../common/AppIcon';
 import { AppTheme } from '../common/AppTheme';
 import { Ui } from '../common/Ui';
@@ -25,15 +27,44 @@ export struct HomePage {
   @StorageProp('lastPlanTip') lastPlan: string = '';
   @StorageProp('conflictTip') conflictTip: string = '';
   @StorageProp('logCount') logCount: number = 0;
+  @StorageProp('fontScale') fontScale: number = 1;
   @State sheetId: string = '';
   @State showSheet: boolean = false;
   @State showEnv: boolean = false;
   @State searchMode: boolean = false;
   @State keyword: string = '';
+  @State selectedRoom: string = '全部';
   @State trend: number[] = [];
-  @State entered: boolean = false;
-  @State showQuickPanel: boolean = false;
+  @State pressedSceneId: string = '';
+  @State linkedPulse: boolean = false;
+  @State pulseTargets: string[] = [];
   private pendingTick: number = -1;
+  private pulseTimer: number = -1;
+
+  private showLinkedPulse(plan: ExecutionPlan | undefined): void {
+    const targets: string[] = [];
+    if (plan !== undefined) {
+      for (let i = 0; i < plan.steps.length; i++) {
+        const step = plan.steps[i];
+        for (let j = 0; j < step.actions.length; j++) {
+          const id: string = step.actions[j].deviceId;
+          if (targets.indexOf(id) < 0) {
+            targets.push(id);
+          }
+        }
+      }
+    }
+    this.pulseTargets = targets;
+    this.linkedPulse = targets.length > 0;
+    if (this.pulseTimer !== -1) {
+      clearTimeout(this.pulseTimer);
+    }
+    this.pulseTimer = setTimeout(() => {
+      this.pulseTimer = -1;
+      this.linkedPulse = false;
+      this.pulseTargets = [];
+    }, 1100);
+  }
 
   // ---------------- 环境与联动 ----------------
   private onEnvChange(key: string, value: number): void {
@@ -49,7 +80,9 @@ export struct HomePage {
     }
     this.pendingTick = setTimeout(() => {
       this.pendingTick = -1;
-      TickRunner.tick();
+      TickRunner.tick().then((plan: ExecutionPlan | undefined) => {
+        this.showLinkedPulse(plan);
+      });
     }, 300);
   }
 
@@ -130,46 +163,78 @@ export struct HomePage {
   }
 
   private groupActive(kind: string): boolean {
-    return this.devices.filter((d: Device) => d.kind === kind && d.power).length > 0;
+    return this.devices.filter((d: Device) => {
+      if (d.kind !== kind) {
+        return false;
+      }
+      if (kind === 'curtain') {
+        return d.props['position'] > 0;
+      }
+      return d.power;
+    }).length > 0;
+  }
+
+  private contentBottom(): number {
+    return this.fontScale > 1.5 ? 148 : 110;
+  }
+
+  private sceneCardWidth(): number {
+    return this.fontScale > 1.5 ? 156 : 112;
   }
 
   private groupSummary(kind: string): string {
     const members: Device[] = this.devices.filter((d: Device) => d.kind === kind);
-    const on: number = members.filter((d: Device) => d.power).length;
-    return `${on}/${members.length} 开启`;
+    const on: number = members.filter((d: Device) => {
+      if (kind === 'curtain') {
+        return d.props['position'] > 0;
+      }
+      return d.power;
+    }).length;
+    return this.fontScale > 1.5 ? `${on}/${members.length}` : `${on}/${members.length} 开启`;
   }
 
-  private toggleGroup(kind: string): void {
-    const list: Device[] = DeviceReader.cloneAll(this.devices);
+  private groupName(kind: string): string {
     if (kind === 'light') {
-      const lightsOn: boolean = list.filter((d: Device) => d.kind === kind && d.power).length > 0;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].kind === kind) {
-          list[i].power = !lightsOn;
-          list[i].updatedAt = Date.now();
-        }
-      }
-      this.activeSceneId = '';
-      this.commit(list);
-      Ui.toast(this.getUIContext(), lightsOn ? '全屋灯光已关闭' : '全屋灯光已打开');
-      return;
+      return '灯光组';
     }
+    if (kind === 'ac') {
+      return '空调';
+    }
+    if (kind === 'fan') {
+      return '风扇';
+    }
+    return '窗帘';
+  }
+
+  private groupIcon(kind: string): string {
+    if (kind === 'light') {
+      return 'sun';
+    }
+    if (kind === 'ac' || kind === 'fan') {
+      return 'wind';
+    }
+    return 'curtain';
+  }
+
+  private toggleGroup(kind: string, next: boolean): void {
+    const list: Device[] = DeviceReader.cloneAll(this.devices);
     for (let i = 0; i < list.length; i++) {
       if (list[i].kind !== kind) {
         continue;
       }
+      list[i].power = next;
       if (kind === 'curtain') {
-        const open: boolean = list[i].props['position'] >= 50;
-        list[i].power = true;
-        list[i].props['position'] = open ? 0 : 100;
-      } else {
-        list[i].power = !list[i].power;
+        list[i].props['position'] = next ? 100 : 0;
       }
       list[i].updatedAt = Date.now();
-      break;
     }
     this.activeSceneId = '';
     this.commit(list);
+    if (kind === 'curtain') {
+      Ui.toast(this.getUIContext(), next ? '全屋窗帘已展开' : '全屋窗帘已关闭');
+    } else {
+      Ui.toast(this.getUIContext(), next ? '全屋设备已开启' : '全屋设备已关闭');
+    }
   }
 
   private comfortLabel(): string {
@@ -205,12 +270,42 @@ export struct HomePage {
   }
 
   private filtered(): Device[] {
-    if (this.keyword.length === 0) {
-      return this.devices;
-    }
     const k: string = this.keyword.toLowerCase();
-    return this.devices.filter((d: Device) =>
-      d.name.toLowerCase().indexOf(k) >= 0 || d.room.toLowerCase().indexOf(k) >= 0);
+    return this.devices.filter((d: Device) => {
+      const roomMatch: boolean = this.selectedRoom === '全部' || d.room === this.selectedRoom;
+      if (!roomMatch) {
+        return false;
+      }
+      if (k.length === 0) {
+        return true;
+      }
+      return d.name.toLowerCase().indexOf(k) >= 0 || d.room.toLowerCase().indexOf(k) >= 0;
+    });
+  }
+
+  private roomItems(): ChipItem[] {
+    const items: ChipItem[] = [{ value: '全部', label: '全部' }];
+    const seen: string[] = [];
+    for (let i = 0; i < this.devices.length; i++) {
+      const room: string = this.devices[i].room;
+      if (room.length > 0 && seen.indexOf(room) < 0) {
+        seen.push(room);
+        items.push({ value: room, label: room });
+      }
+    }
+    return items;
+  }
+
+  private deviceCardKey(dev: Device): string {
+    const visibleProps: string[] = ['brightness', 'temperature', 'speed', 'position'];
+    let key: string = `${dev.id}:${dev.power ? '1' : '0'}`;
+    for (let i = 0; i < visibleProps.length; i++) {
+      const name: string = visibleProps[i];
+      if (Object.keys(dev.props).indexOf(name) >= 0) {
+        key += `:${name}=${dev.props[name]}`;
+      }
+    }
+    return key;
   }
 
   // ---------------- 设备模式 ----------------
@@ -335,7 +430,9 @@ export struct HomePage {
     this.commit(DeviceReader.cloneAll(scene.devices));
     this.activeSceneId = scene.id;
     Ui.toast(this.getUIContext(), `已切换至「${scene.name}」`);
-    TickRunner.tick();
+    TickRunner.tick().then((plan: ExecutionPlan | undefined) => {
+      this.showLinkedPulse(plan);
+    });
   }
 
   private sceneIcon(index: number): string {
@@ -348,114 +445,296 @@ export struct HomePage {
     return 'sun';
   }
 
-  private sceneInk(index: number): string {
-    return AppTheme.primary;
+  private sceneInk(index: number): ResourceColor {
+    if (index % 3 === 1) {
+      return AppTheme.acInk;
+    }
+    if (index % 3 === 2) {
+      return AppTheme.curtainInk;
+    }
+    return AppTheme.lightInk;
   }
 
-  private sceneSoft(index: number): string {
-    return AppTheme.primarySoft;
+  private sceneSoft(index: number): ResourceColor {
+    if (index % 3 === 1) {
+      return AppTheme.sceneMoonTint;
+    }
+    if (index % 3 === 2) {
+      return AppTheme.sceneAwayTint;
+    }
+    return AppTheme.sceneSunTint;
+  }
+
+  private sceneEnd(index: number): ResourceColor {
+    if (index % 3 === 1) {
+      return AppTheme.sceneMoonTint;
+    }
+    if (index % 3 === 2) {
+      return AppTheme.sceneAwayTint;
+    }
+    return AppTheme.lightTint;
+  }
+
+  private groupTint(kind: string): ResourceColor {
+    if (kind === 'light') {
+      return AppTheme.lightTint;
+    }
+    if (kind === 'ac') {
+      return AppTheme.acTint;
+    }
+    if (kind === 'fan') {
+      return AppTheme.fanTint;
+    }
+    return AppTheme.curtainTint;
+  }
+
+  private groupInk(kind: string): ResourceColor {
+    if (kind === 'light') {
+      return AppTheme.lightInk;
+    }
+    if (kind === 'ac') {
+      return AppTheme.acInk;
+    }
+    if (kind === 'fan') {
+      return AppTheme.fanInk;
+    }
+    return AppTheme.curtainInk;
+  }
+
+  @Builder
+  envMetric(icon: string, value: string, label: string) {
+    Column({ space: 5 }) {
+      Row({ space: 5 }) {
+        AppIcon({ name: icon, iconSize: 15, color: AppTheme.onHero, weight: 1.8 })
+        Text(value)
+          .fontSize(16)
+          .fontWeight(AppTheme.weightTitle)
+          .fontColor(AppTheme.onHero)
+          .maxLines(1)
+      }
+      Text(label)
+        .fontSize(12)
+        .fontColor(AppTheme.onHeroMuted)
+    }
+    .alignItems(HorizontalAlign.Start)
+    .layoutWeight(1)
+  }
+
+  @Builder
+  environmentPanel() {
+    Column({ space: 15 }) {
+      Row() {
+        Column({ space: 2 }) {
+          Text('室内环境')
+            .fontSize(16)
+            .fontWeight(AppTheme.weightTitle)
+            .fontColor(AppTheme.onHero)
+          Text(`${this.comfortLabel()} · ${this.runningCount()} 台设备运行`)
+            .fontSize(12)
+            .fontColor(AppTheme.onHeroMuted)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Row({ space: 4 }) {
+          AppIcon({ name: 'sliders', iconSize: 15, color: AppTheme.onHero, weight: 1.8 })
+          Text('调节')
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(AppTheme.onHero)
+        }
+        .height(44)
+        .padding({ left: 12, right: 12 })
+        .backgroundColor('#26FFFFFF')
+        .border({ width: 0.8, color: '#35FFFFFF' })
+        .borderRadius(22)
+        .accessibilityText('调节环境参数')
+        .onClick(() => {
+          this.showEnv = true;
+        })
+      }
+      .width('100%')
+
+      if (this.fontScale > 1.5) {
+        Column({ space: 14 }) {
+          Row({ space: 12 }) {
+            this.envMetric('gauge', `${Fmt.num(this.env.temperature, 1)}°`, '温度')
+            this.envMetric('drop', `${Fmt.num(this.env.humidity, 0)}%`, '湿度')
+          }
+          .width('100%')
+          Row({ space: 12 }) {
+            this.envMetric('sun', `${Fmt.num(this.env.illuminance, 0)} lx`, '光照')
+            this.envMetric('wind', `${Fmt.num(this.env.noise, 0)} dB`, '噪声')
+          }
+          .width('100%')
+        }
+        .width('100%')
+      } else {
+        Row({ space: 8 }) {
+          this.envMetric('gauge', `${Fmt.num(this.env.temperature, 1)}°`, '温度')
+          this.envMetric('drop', `${Fmt.num(this.env.humidity, 0)}%`, '湿度')
+          this.envMetric('sun', `${Fmt.num(this.env.illuminance, 0)} lx`, '光照')
+          this.envMetric('wind', `${Fmt.num(this.env.noise, 0)} dB`, '噪声')
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .padding(18)
+    .linearGradient({
+      angle: 138,
+      colors: [[AppTheme.heroStart, 0.0], [AppTheme.heroEnd, 1.0]]
+    })
+    .borderRadius(AppTheme.radiusXL)
+    .border({ width: 0.8, color: '#35FFFFFF' })
+    .shadow(AppTheme.strongShadow())
   }
 
   @Builder
   sceneCard(scene: SceneProfile, index: number) {
-    Column({ space: 9 }) {
+    Column({ space: 10 }) {
       Row() {
         Stack() {
-          Circle({ width: 34, height: 34 }).foregroundColor(this.sceneSoft(index))
-          AppIcon({ name: this.sceneIcon(index), iconSize: 19, color: this.sceneInk(index), weight: 1.8 })
+          Circle({ width: 36, height: 36 })
+            .foregroundColor(AppTheme.surface)
+          AppIcon({
+            name: this.sceneIcon(index),
+            iconSize: 19,
+            color: this.sceneInk(index),
+            weight: 1.8
+          })
         }
-        .width(34)
-        .height(34)
+        .width(36)
+        .height(36)
         Blank()
         if (this.activeSceneId === scene.id) {
-          Circle({ width: 7, height: 7 }).foregroundColor(this.sceneInk(index))
+          Text('已启用')
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.sceneInk(index))
+            .padding({ left: 7, right: 7, top: 3, bottom: 3 })
+            .backgroundColor(AppTheme.surface)
+            .borderRadius(8)
         }
       }
       .width('100%')
 
       Column({ space: 2 }) {
         Text(scene.name)
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
+          .fontSize(15)
+          .fontWeight(AppTheme.weightTitle)
           .fontColor(AppTheme.ink)
           .maxLines(1)
         Text(`${Fmt.num(scene.env.temperature, 0)}℃ · ${Fmt.num(scene.env.humidity, 0)}%`)
-          .fontSize(10)
+          .fontSize(12)
           .fontColor(AppTheme.inkMuted)
           .maxLines(1)
       }
       .alignItems(HorizontalAlign.Start)
       .width('100%')
     }
-    .width(108)
-    .height(104)
-    .padding(13)
-    .backgroundColor(this.activeSceneId === scene.id ? this.sceneSoft(index) : AppTheme.surface)
-    .borderRadius(20)
-    .border({
-      width: this.activeSceneId === scene.id ? 1 : 0,
-      color: this.activeSceneId === scene.id ? this.sceneInk(index) + '40' : '#00000000'
+    .width(this.sceneCardWidth())
+    .constraintSize({ minHeight: 112 })
+    .padding(12)
+    .linearGradient({
+      angle: 145,
+      colors: [
+        [this.sceneSoft(index), 0.0],
+        [this.activeSceneId === scene.id ? this.sceneEnd(index) : AppTheme.surface, 1.0]
+      ]
     })
-    .animation({ curve: curves.springMotion(0.36, 0.8) })
+    .borderRadius(AppTheme.radiusM)
+    .border({
+      width: 0.8,
+      color: this.activeSceneId === scene.id ? this.sceneInk(index) : AppTheme.line
+    })
+    .shadow(this.activeSceneId === scene.id ? AppTheme.strongShadow() : AppTheme.cardShadow())
+    .scale({ x: this.pressedSceneId === scene.id ? 0.97 : 1, y: this.pressedSceneId === scene.id ? 0.97 : 1 })
+    .animation({ duration: AppTheme.durationFast, curve: AppTheme.motionCurve })
+    .accessibilityText(`执行${scene.name}场景`)
+    .onTouch((event: TouchEvent) => {
+      if (event.type === TouchType.Down) {
+        this.pressedSceneId = scene.id;
+      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        this.pressedSceneId = '';
+      }
+    })
     .onClick(() => {
       this.loadScene(scene);
     })
   }
 
   @Builder
-  quickAction(icon: string, label: string, tint: string, action: () => void) {
-    Column({ space: 7 }) {
+  quickAction(icon: string, label: string, tint: ResourceColor, ink: ResourceColor, action: () => void) {
+    Column({ space: 6 }) {
       Stack() {
-        Circle({ width: 38, height: 38 }).foregroundColor(tint)
-        AppIcon({ name: icon, iconSize: 20, color: AppTheme.ink, weight: 1.8 })
+        Circle({ width: 40, height: 40 }).foregroundColor(tint)
+        AppIcon({ name: icon, iconSize: 20, color: ink, weight: 1.8 })
       }
-      .width(38)
-      .height(38)
+      .width(40)
+      .height(40)
       Text(label)
-        .fontSize(11)
+        .fontSize(13)
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.inkSecondary)
     }
     .layoutWeight(1)
+    .accessibilityText(label)
     .onClick(action)
   }
 
   @Builder
-  groupTile(kind: string, label: string, icon: string, tint: string, accent: string) {
-    Row({ space: 11 }) {
-      Stack() {
-        Circle({ width: 40, height: 40 })
-          .foregroundColor(this.groupActive(kind) ? tint : AppTheme.surfaceSoft)
+  groupTile(kind: string) {
+    Row({ space: 8 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle({ width: 34, height: 34 })
+          .foregroundColor(AppTheme.surface)
         AppIcon({
-          name: icon,
-          iconSize: 20,
-          color: this.groupActive(kind) ? accent : AppTheme.inkMuted,
+          name: this.groupIcon(kind),
+          iconSize: 19,
+          color: this.groupInk(kind),
           weight: 1.9,
           effectSeed: this.groupActive(kind) ? 1 : 0
         })
       }
-      .width(40)
-      .height(40)
+      .width(34)
+      .height(34)
+
       Column({ space: 2 }) {
-        Text(label)
-          .fontSize(13)
-          .fontWeight(FontWeight.Bold)
+        Text(this.groupName(kind))
+          .fontSize(15)
+          .fontWeight(AppTheme.weightTitle)
           .fontColor(AppTheme.ink)
+          .maxLines(1)
         Text(this.groupSummary(kind))
-          .fontSize(9)
-          .fontColor(this.groupActive(kind) ? accent : AppTheme.inkMuted)
+          .fontSize(12)
+          .fontColor(AppTheme.inkMuted)
+          .maxLines(1)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
+
+      AppSwitch({
+        checked: this.groupActive(kind),
+        compact: true,
+        label: `${this.groupName(kind)}总开关`,
+        onColor: this.groupInk(kind),
+        onToggle: (next: boolean) => {
+          this.toggleGroup(kind, next);
+        }
+      })
     }
-    .height(64)
-    .padding({ left: 10, right: 10 })
-    .backgroundColor(this.groupActive(kind) ? tint : AppTheme.surface)
-    .borderRadius(16)
-    .animation({ curve: curves.springMotion(0.32, 0.8) })
-    .onClick(() => {
-      this.toggleGroup(kind);
+    .width('49%')
+    .constraintSize({ minHeight: 68 })
+    .padding(10)
+    .backgroundColor(this.groupTint(kind))
+    .borderRadius(AppTheme.radiusM)
+    .border({
+      width: 0.8,
+      color: this.groupActive(kind) ? this.groupInk(kind) : AppTheme.line
     })
+    .margin({ bottom: 10 })
+    .shadow(AppTheme.cardShadow())
   }
 
   @Builder
@@ -474,7 +753,7 @@ export struct HomePage {
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.ink)
           Text(`${device.room} · ${device.power ? '设备在线，运行正常' : '设备已关闭'}`)
-            .fontSize(12)
+            .fontSize(13)
             .fontColor(device.power ? AppTheme.success : AppTheme.inkMuted)
         }
         .alignItems(HorizontalAlign.Start)
@@ -491,7 +770,7 @@ export struct HomePage {
         AppIcon({
           name: 'power',
           iconSize: 36,
-          color: device.power ? '#FFFFFF' : AppTheme.inkMuted,
+          color: device.power ? AppTheme.onPrimary : AppTheme.inkMuted,
           weight: 2
         })
       }
@@ -504,7 +783,7 @@ export struct HomePage {
 
       Row({ space: 8 }) {
         Text(device.power ? '运行中' : '已关闭')
-          .fontSize(12)
+          .fontSize(13)
           .fontWeight(FontWeight.Medium)
           .fontColor(device.power ? AppTheme.primary : AppTheme.inkMuted)
         if (device.power) {
@@ -518,7 +797,7 @@ export struct HomePage {
             Text('工作模式').fontSize(13).fontColor(AppTheme.inkSecondary)
             Blank()
             Text(this.modeName(device.kind, this.modeOf(device)))
-              .fontSize(12)
+              .fontSize(13)
               .fontColor(AppTheme.inkMuted)
           }
           .width('100%')
@@ -560,7 +839,7 @@ export struct HomePage {
       }
 
       Text('手动控制会立即保存；下一次规则命中时将按自动化结果更新')
-        .fontSize(11)
+        .fontSize(13)
         .fontColor(AppTheme.inkMuted)
         .width('100%')
         .textAlign(TextAlign.Center)
@@ -604,45 +883,38 @@ export struct HomePage {
   statusCard() {
     Row({ space: 15 }) {
       Stack() {
-        Circle({ width: 68, height: 68 }).foregroundColor(AppTheme.surfaceSoft)
+        Circle({ width: 84, height: 84 }).foregroundColor(AppTheme.surfaceSoft)
         Progress({ value: this.comfortScore(), total: 100, type: ProgressType.Ring })
-          .width(68)
-          .height(68)
+          .width(84)
+          .height(84)
           .color(this.comfortScore() >= 75 ? AppTheme.success : AppTheme.warning)
-          .style({ strokeWidth: 6 })
+          .style({ strokeWidth: 7 })
         Column({ space: 0 }) {
           Text(`${this.comfortScore()}`)
-            .fontSize(20)
+            .fontSize(18)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.ink)
           Text('舒适分')
-            .fontSize(8)
+            .fontSize(AppTheme.fontCaption)
             .fontColor(AppTheme.inkMuted)
         }
       }
-      .width(68)
-      .height(68)
+      .width(84)
+      .height(84)
 
       Column({ space: 9 }) {
         Row() {
           Column({ space: 2 }) {
             Text('今日环境状态')
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
+              .fontSize(16)
+              .fontWeight(AppTheme.weightTitle)
               .fontColor(AppTheme.ink)
-            Text(this.comfortLabel() + ' · 根据温湿光噪综合计算')
-              .fontSize(9)
+            Text(this.comfortLabel() + ' · 温湿光噪综合评分')
+              .fontSize(13)
               .fontColor(AppTheme.inkMuted)
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
-          Text('HEALTH')
-            .fontSize(8)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.success)
-            .padding({ left: 7, right: 7, top: 3, bottom: 3 })
-            .backgroundColor(AppTheme.successSoft)
-            .borderRadius(8)
         }
         .width('100%')
 
@@ -660,7 +932,68 @@ export struct HomePage {
     .padding(15)
     .backgroundColor(AppTheme.surface)
     .borderRadius(AppTheme.radiusL)
+    .shadow(AppTheme.cardShadow())
     .animation({ curve: curves.springMotion(0.36, 0.84) })
+  }
+
+  @Builder
+  trendCard() {
+    Column({ space: 12 }) {
+      Row() {
+        Column({ space: 1 }) {
+          Text('温度走势')
+            .fontSize(AppTheme.fontBody)
+            .fontWeight(AppTheme.weightTitle)
+            .fontColor(AppTheme.ink)
+          Text('最近 12 次环境采样')
+            .fontSize(AppTheme.fontCaption)
+            .fontColor(AppTheme.inkMuted)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+        Row({ space: 8 }) {
+          Column({ space: 1 }) {
+            Text('当前')
+              .fontSize(AppTheme.fontCaption)
+              .fontColor(AppTheme.inkMuted)
+            Text(`${Fmt.num(this.env.temperature, 1)}℃`)
+              .fontSize(20)
+              .fontWeight(AppTheme.weightTitle)
+              .fontColor(AppTheme.ink)
+          }
+          .alignItems(HorizontalAlign.End)
+          Text(this.trendDelta())
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.trendDelta().startsWith('-') ? AppTheme.success : AppTheme.primary)
+            .padding({ left: 9, right: 9, top: 5, bottom: 5 })
+            .backgroundColor(this.trendDelta().startsWith('-') ? AppTheme.successSoft : AppTheme.primarySoft)
+            .borderRadius(10)
+        }
+        .alignItems(VerticalAlign.Bottom)
+      }
+      .width('100%')
+
+      Row() {
+        ForEach(this.trend, (value: number, index: number) => {
+          Column()
+            .width(11)
+            .height(this.barHeight(value))
+            .borderRadius(6)
+            .backgroundColor(this.isPeak(index) ? AppTheme.primary : AppTheme.primaryContainer)
+            .animation({ curve: curves.springMotion(0.34, 0.82) })
+        }, (value: number, index: number) => `${index}-${value}`)
+      }
+      .width('100%')
+      .height(64)
+      .alignItems(VerticalAlign.Bottom)
+      .justifyContent(FlexAlign.SpaceBetween)
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(AppTheme.surface)
+    .borderRadius(AppTheme.radiusL)
+    .shadow(AppTheme.cardShadow())
   }
 
   @Builder
@@ -673,7 +1006,7 @@ export struct HomePage {
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.ink)
           Text('拖动参数后，自动化规则会自动重新计算')
-            .fontSize(12)
+            .fontSize(AppTheme.fontCaption)
             .fontColor(AppTheme.inkMuted)
         }
         .alignItems(HorizontalAlign.Start)
@@ -732,7 +1065,7 @@ export struct HomePage {
           .height(44)
           .textAlign(TextAlign.Center)
           .backgroundColor(AppTheme.primarySoft)
-          .borderRadius(16)
+          .borderRadius(AppTheme.radiusButton)
           .onClick(() => {
             TickRunner.tick();
             Ui.toast(this.getUIContext(), '已重新计算自动化');
@@ -740,12 +1073,12 @@ export struct HomePage {
         Text('完成')
           .fontSize(13)
           .fontWeight(FontWeight.Bold)
-          .fontColor(Color.White)
+          .fontColor(AppTheme.onPrimary)
           .layoutWeight(1)
           .height(44)
           .textAlign(TextAlign.Center)
           .backgroundColor(AppTheme.primary)
-          .borderRadius(16)
+          .borderRadius(AppTheme.radiusButton)
           .onClick(() => {
             this.showEnv = false;
           })
@@ -759,9 +1092,17 @@ export struct HomePage {
 
   aboutToAppear(): void {
     this.seedTrend();
-    setTimeout(() => {
-      this.entered = true;
-    }, 30);
+  }
+
+  aboutToDisappear(): void {
+    if (this.pendingTick !== -1) {
+      clearTimeout(this.pendingTick);
+      this.pendingTick = -1;
+    }
+    if (this.pulseTimer !== -1) {
+      clearTimeout(this.pulseTimer);
+      this.pulseTimer = -1;
+    }
   }
 
   build() {
@@ -792,6 +1133,10 @@ export struct HomePage {
                 .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(AppTheme.primary)
+                .height(44)
+                .width(44)
+                .textAlign(TextAlign.Center)
+                .accessibilityText('取消搜索')
                 .onClick(() => {
                   this.searchMode = false;
                   this.keyword = '';
@@ -802,272 +1147,91 @@ export struct HomePage {
             Row() {
               Column({ space: 1 }) {
                 Text(this.greeting())
-                  .fontSize(12)
+                  .fontSize(AppTheme.fontCaption)
                   .fontColor(AppTheme.inkMuted)
                 Text('我的家')
-                  .fontSize(28)
-                  .fontWeight(FontWeight.Bold)
+                  .fontSize(AppTheme.fontTitle)
+                  .fontWeight(AppTheme.weightTitle)
                   .fontColor(AppTheme.ink)
                 Row({ space: 5 }) {
                   Circle({ width: 5, height: 5 }).foregroundColor(AppTheme.success)
                   Text(`宿舍 A-302 · ${this.devices.length} 台设备`)
-                    .fontSize(11)
+                    .fontSize(AppTheme.fontCaption)
                     .fontColor(AppTheme.inkMuted)
                 }
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
 
-              Row({ space: 8 }) {
-                Stack() {
-                  Circle({ width: 42, height: 42 }).foregroundColor(AppTheme.surface)
-                  AppIcon({ name: 'search', iconSize: 20, color: AppTheme.ink, weight: 1.9 })
-                }
-                .width(42)
-                .height(42)
-                .shadow({ radius: 10, color: '#0C000000', offsetX: 0, offsetY: 4 })
-                .onClick(() => {
-                  this.searchMode = true;
-                })
-
-                Stack() {
-                  Circle({ width: 42, height: 42 }).foregroundColor(AppTheme.surface)
-                  AppIcon({ name: 'more', iconSize: 20, color: AppTheme.ink })
-                }
-                .width(42)
-                .height(42)
-                .shadow({ radius: 10, color: '#0C000000', offsetX: 0, offsetY: 4 })
-                .rotate({ angle: this.showQuickPanel ? 90 : 0 })
-                .animation({ curve: curves.springMotion(0.3, 0.72) })
-                .onClick(() => {
-                  this.showQuickPanel = !this.showQuickPanel;
-                })
+              Stack({ alignContent: Alignment.Center }) {
+                Circle({ width: 44, height: 44 }).foregroundColor(AppTheme.surface)
+                AppIcon({ name: 'search', iconSize: 19, color: AppTheme.ink, weight: 1.8 })
               }
+              .width(44)
+              .height(44)
+              .border({ width: 0.8, color: AppTheme.line })
+              .borderRadius(22)
+              .accessibilityText('搜索设备')
+              .onClick(() => {
+                this.searchMode = true;
+              })
             }
             .width('100%')
           }
 
-          if (this.showQuickPanel) {
-            Column({ space: 10 }) {
-              Row() {
-                Column({ space: 1 }) {
-                  Text('全屋速控')
-                    .fontSize(16)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(AppTheme.ink)
-                  Text('点击设备组即可批量切换')
-                    .fontSize(10)
-                    .fontColor(AppTheme.inkMuted)
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-                Text('控制中心')
-                  .fontSize(9)
-                  .fontColor(AppTheme.primary)
-                  .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                  .backgroundColor(AppTheme.primarySoft)
-                  .borderRadius(9)
-              }
-              .width('100%')
-
-              Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
-                Column() {
-                  this.groupTile('light', '灯光组', 'sun', AppTheme.primarySoft, AppTheme.primary)
-                }
-                .width('48.5%')
-                Column() {
-                  this.groupTile('ac', '空调', 'wind', AppTheme.primarySoft, AppTheme.primary)
-                }
-                .width('48.5%')
-                .margin({ bottom: 8 })
-                Column() {
-                  this.groupTile('fan', '风扇', 'fan', AppTheme.primarySoft, AppTheme.primary)
-                }
-                .width('48.5%')
-                Column() {
-                  this.groupTile('curtain', '窗帘', 'curtain', AppTheme.primarySoft, AppTheme.primary)
-                }
-                .width('48.5%')
-              }
-              .width('100%')
-            }
-            .width('100%')
-            .padding(14)
-            .backgroundColor(AppTheme.surface)
-            .backgroundBlurStyle(BlurStyle.Thin)
-            .borderRadius(AppTheme.radiusL)
-            .shadow({ radius: 14, color: '#0A000000', offsetX: 0, offsetY: 6 })
-          }
-
-          // 环境概览：大号温度作为视觉锚点，其余三项保持低噪声
-          Stack({ alignContent: Alignment.TopStart }) {
-            Circle({ width: 220, height: 220 })
-              .foregroundColor('#12FFFFFF')
-              .offset({ x: 230, y: -100 })
-              .hitTestBehavior(HitTestMode.None)
-            Circle({ width: 120, height: 120 })
-              .foregroundColor('#0EFFFFFF')
-              .offset({ x: -56, y: 150 })
-              .hitTestBehavior(HitTestMode.None)
-
-            Column({ space: 14 }) {
-              Row() {
-                Row({ space: 7 }) {
-                  Circle({ width: 6, height: 6 }).foregroundColor(Color.White)
-                  Text('室内环境')
-                    .fontSize(12)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor('#EFFFFFFF')
-                }
-                Blank()
-                Row({ space: 4 }) {
-                  AppIcon({ name: 'spark', iconSize: 14, color: '#FFFFFF' })
-                  Text(this.comfortLabel())
-                    .fontSize(11)
-                    .fontColor(Color.White)
-                }
-                .padding({ left: 9, right: 9, top: 5, bottom: 5 })
-                .backgroundColor('#22FFFFFF')
-                .borderRadius(12)
-              }
-              .width('100%')
-
-              Row() {
-                Column({ space: 2 }) {
-                  Row() {
-                    Text(Fmt.num(this.env.temperature, 1))
-                      .fontSize(58)
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(Color.White)
-                    Text('℃')
-                      .fontSize(18)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor('#DFFFFFFF')
-                      .margin({ left: 2, top: 9 })
-                  }
-                  .alignItems(VerticalAlign.Top)
-                  Text('宿舍 A-302')
-                    .fontSize(12)
-                    .fontColor('#CFFFFFFF')
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                Column({ space: 7 }) {
-                  HeroMetric({ icon: 'drop', value: `${Fmt.num(this.env.humidity, 0)}%`, label: '湿度' })
-                  HeroMetric({ icon: 'sun', value: `${Fmt.num(this.env.illuminance, 0)} lx`, label: '光照' })
-                  HeroMetric({ icon: 'wind', value: `${Fmt.num(this.env.noise, 0)} dB`, label: '噪声' })
-                }
-                .width(118)
-              }
-              .width('100%')
-              .alignItems(VerticalAlign.Center)
-
-              Row() {
-                Text(`${this.runningCount()} 台设备运行中`)
-                  .fontSize(11)
-                  .fontColor('#DFFFFFFF')
-                Blank()
-                Row({ space: 4 }) {
-                  Text('环境模拟')
-                    .fontSize(11)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(Color.White)
-                  AppIcon({ name: 'chevron', iconSize: 13, color: '#FFFFFF' })
-                }
-                .padding({ left: 10, right: 8, top: 7, bottom: 7 })
-                .backgroundColor('#22FFFFFF')
-                .borderRadius(14)
-                .onClick(() => {
-                  this.showEnv = true;
-                })
-              }
-              .width('100%')
-            }
-            .width('100%')
-          }
-          .width('100%')
-          .height(224)
-          .padding(20)
-          .linearGradient({
-            angle: 138,
-            colors: [['#3B7BFF', 0.0], [AppTheme.primary, 1.0]]
-          })
-          .borderRadius(AppTheme.radiusXL)
-          .clip(true)
-          .shadow({ radius: 24, color: '#280A59F7', offsetX: 0, offsetY: 12 })
-          .opacity(this.entered ? 1 : 0)
-          .translate({ y: this.entered ? 0 : 14 })
-          .animation({ duration: 420, curve: Curve.EaseOut })
-
-          this.statusCard()
+          this.environmentPanel()
 
           Row() {
             Text('快捷场景')
-              .fontSize(18)
-              .fontWeight(FontWeight.Bold)
+              .fontSize(AppTheme.fontBody)
+              .fontWeight(AppTheme.weightTitle)
               .fontColor(AppTheme.ink)
             Blank()
             Text(`${this.scenes.length} 个场景`)
-              .fontSize(11)
+              .fontSize(AppTheme.fontCaption)
               .fontColor(AppTheme.inkMuted)
           }
           .width('100%')
           .padding({ left: 2, right: 2 })
 
           Scroll() {
-            Row({ space: 10 }) {
+            Row({ space: 12 }) {
               ForEach(this.scenes, (scene: SceneProfile, index: number) => {
                 this.sceneCard(scene, index)
-              }, (scene: SceneProfile) => `${scene.id}-${this.activeSceneId}`)
+              }, (scene: SceneProfile) => scene.id)
             }
           }
           .width('100%')
           .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)
 
-          Column({ space: 12 }) {
-            Row() {
-              Column({ space: 1 }) {
-                Text('温度走势')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(AppTheme.ink)
-                Text('最近 12 次环境采样')
-                  .fontSize(10)
-                  .fontColor(AppTheme.inkMuted)
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Text(this.trendDelta())
-                .fontSize(12)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(this.trendDelta().startsWith('-') ? AppTheme.success : AppTheme.primary)
-                .padding({ left: 9, right: 9, top: 5, bottom: 5 })
-                .backgroundColor(this.trendDelta().startsWith('-') ? AppTheme.successSoft : AppTheme.primarySoft)
-                .borderRadius(12)
+          Row() {
+            Column({ space: 2 }) {
+              Text('全屋速控')
+                .fontSize(AppTheme.fontBody)
+                .fontWeight(AppTheme.weightTitle)
+                .fontColor(AppTheme.ink)
+              Text('每个分组都可直接控制，无需先选中')
+                .fontSize(AppTheme.fontCaption)
+                .fontColor(AppTheme.inkMuted)
             }
-            .width('100%')
-
-            Row() {
-              ForEach(this.trend, (value: number, index: number) => {
-                Column()
-                  .width(11)
-                  .height(this.barHeight(value))
-                  .borderRadius(6)
-                  .backgroundColor(this.isPeak(index) ? AppTheme.primary : AppTheme.primaryContainer)
-                  .animation({ curve: curves.springMotion(0.34, 0.82) })
-              }, (value: number, index: number) => `${index}-${value}`)
-            }
-            .width('100%')
-            .height(64)
-            .alignItems(VerticalAlign.Bottom)
-            .justifyContent(FlexAlign.SpaceBetween)
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+            Text(`${this.runningCount()} 台运行`)
+              .fontSize(AppTheme.fontCaption)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(AppTheme.primary)
           }
           .width('100%')
-          .padding(16)
-          .backgroundColor(AppTheme.surface)
-          .borderRadius(AppTheme.radiusL)
+          .padding({ left: 2, right: 2 })
+
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
+            this.groupTile('light')
+            this.groupTile('ac')
+            this.groupTile('fan')
+            this.groupTile('curtain')
+          }
+          .width('100%')
 
           if (this.lastPlan.length > 0) {
             Row({ space: 11 }) {
@@ -1086,7 +1250,7 @@ export struct HomePage {
 
               Column({ space: 3 }) {
                 Text(this.conflictTip.length > 0 ? '联动提示' : '刚刚完成')
-                  .fontSize(10)
+                  .fontSize(13)
                   .fontColor(AppTheme.inkMuted)
                 Text(this.lastPlan)
                   .fontSize(13)
@@ -1102,16 +1266,17 @@ export struct HomePage {
             .padding(13)
             .backgroundColor(AppTheme.surface)
             .borderRadius(AppTheme.radiusM)
+            .shadow(AppTheme.cardShadow())
           }
 
           Row({ space: 10 }) {
-            this.quickAction('sliders', '模拟环境', AppTheme.primarySoft, () => {
+            this.quickAction('sliders', '模拟环境', AppTheme.acTint, AppTheme.acInk, () => {
               this.showEnv = true;
             })
-            this.quickAction('wind', '一键通风', AppTheme.primarySoft, () => {
+            this.quickAction('wind', '一键通风', AppTheme.fanTint, AppTheme.fanInk, () => {
               this.ventilate();
             })
-            this.quickAction('power', '全屋关闭', AppTheme.primarySoft, () => {
+            this.quickAction('power', '关闭电器', AppTheme.dangerSoft, AppTheme.danger, () => {
               this.allOff();
             })
           }
@@ -1119,18 +1284,28 @@ export struct HomePage {
           .padding({ top: 13, bottom: 13 })
           .backgroundColor(AppTheme.surface)
           .borderRadius(AppTheme.radiusM)
+          .shadow(AppTheme.cardShadow())
+
+          ChipRow({
+            label: '房间',
+            items: this.roomItems(),
+            current: this.selectedRoom,
+            onPick: (room: string) => {
+              this.selectedRoom = room;
+            }
+          })
 
           Row() {
-            Text('我的设备')
-              .fontSize(18)
-              .fontWeight(FontWeight.Bold)
+            Text('全部设备')
+              .fontSize(AppTheme.fontBody)
+              .fontWeight(AppTheme.weightTitle)
               .fontColor(AppTheme.ink)
             Text(`  ${this.filtered().length}`)
-              .fontSize(12)
+              .fontSize(13)
               .fontColor(AppTheme.inkMuted)
             Blank()
-            Text(this.keyword.length > 0 ? `搜索“${this.keyword}”` : '宿舍 A-302')
-              .fontSize(11)
+            Text(this.selectedRoom === '全部' ? '宿舍 A-302' : this.selectedRoom)
+              .fontSize(13)
               .fontColor(AppTheme.inkMuted)
           }
           .width('100%')
@@ -1141,6 +1316,7 @@ export struct HomePage {
               Column() {
                 DeviceTile({
                   device: dev,
+                  devicePower: dev.power,
                   onToggle: (id: string) => {
                     this.togglePower(id);
                   },
@@ -1152,12 +1328,45 @@ export struct HomePage {
               }
               .width('48.6%')
               .margin({ bottom: 10 })
-            }, (dev: Device) => `${dev.id}-${dev.power}-${dev.updatedAt}`)
+              .padding(2)
+              .backgroundColor(this.linkedPulse && this.pulseTargets.indexOf(dev.id) >= 0
+                ? AppTheme.primarySoft : Color.Transparent)
+              .border({
+                width: this.linkedPulse && this.pulseTargets.indexOf(dev.id) >= 0 ? 1 : 0,
+                color: this.linkedPulse && this.pulseTargets.indexOf(dev.id) >= 0
+                  ? AppTheme.primaryContainer : Color.Transparent
+              })
+              .borderRadius(18)
+              .shadow({
+                radius: this.linkedPulse && this.pulseTargets.indexOf(dev.id) >= 0 ? 16 : 0,
+                color: this.linkedPulse && this.pulseTargets.indexOf(dev.id) >= 0
+                  ? AppTheme.primaryContainer : Color.Transparent,
+                offsetX: 0,
+                offsetY: 2
+              })
+              .animation({ duration: AppTheme.duration, curve: AppTheme.motionCurve })
+            }, (dev: Device) => this.deviceCardKey(dev))
           }
           .width('100%')
+
+          Row() {
+            Text('环境洞察')
+              .fontSize(AppTheme.fontBody)
+              .fontWeight(AppTheme.weightTitle)
+              .fontColor(AppTheme.ink)
+            Blank()
+            Text('辅助信息')
+              .fontSize(12)
+              .fontColor(AppTheme.inkMuted)
+          }
+          .width('100%')
+          .padding({ left: 2, right: 2, top: 8 })
+
+          this.statusCard()
+          this.trendCard()
         }
         .width('100%')
-        .padding({ left: AppTheme.pagePadding, right: AppTheme.pagePadding, top: 8, bottom: 108 })
+        .padding({ left: AppTheme.pagePadding, right: AppTheme.pagePadding, top: 8, bottom: this.contentBottom() })
       }
       .width('100%')
       .height('100%')
@@ -1172,38 +1381,13 @@ export struct HomePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.bg)
+    .backgroundColor(Color.Transparent)
     .bindSheet($$this.showEnv, this.envSheet(), {
       height: 560,
       dragBar: true,
       backgroundColor: AppTheme.surface,
       showClose: false
     })
-  }
-}
-
-/** 概览卡里的一格指标。做成独立组件，确保环境值变化时刷新。 */
-@Component
-struct HeroMetric {
-  @Prop icon: string = '';
-  @Prop value: string = '';
-  @Prop label: string = '';
-
-  build() {
-    Row({ space: 6 }) {
-      AppIcon({ name: this.icon, iconSize: 14, color: '#DFFFFFFF', weight: 1.7 })
-      Column({ space: 0 }) {
-        Text(this.value)
-          .fontSize(12)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(Color.White)
-        Text(this.label)
-          .fontSize(9)
-          .fontColor('#AFFFFFFF')
-      }
-      .alignItems(HorizontalAlign.Start)
-    }
-    .width('100%')
   }
 }
 
@@ -1215,11 +1399,11 @@ struct StatusMetric {
   build() {
     Column({ space: 1 }) {
       Text(this.value)
-        .fontSize(14)
+        .fontSize(16)
         .fontWeight(FontWeight.Bold)
         .fontColor(AppTheme.ink)
       Text(this.label)
-        .fontSize(8)
+        .fontSize(13)
         .fontColor(AppTheme.inkMuted)
     }
     .alignItems(HorizontalAlign.Start)

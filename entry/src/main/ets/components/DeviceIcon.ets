@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 设备图标：浅色底 + 品牌色图形，设备差异由系统符号表达。
  * 全部用基础图形拼出来，不依赖图片或字体；关闭时整体转灰。
  */
@@ -12,24 +12,31 @@ export struct DeviceIcon {
   /** light：浅底图标（白卡上用）；solid：半透明白底白图（品牌色磁贴上用） */
   @Prop mode: string = 'light';
 
-  private bgColor(): string {
-    if (this.mode === 'solid') {
-      return '#2BFFFFFF';
+  private activeInk(): ResourceColor {
+    if (this.kind === 'light') {
+      return AppTheme.lightInk;
     }
+    if (this.kind === 'ac') {
+      return AppTheme.acInk;
+    }
+    if (this.kind === 'fan') {
+      return AppTheme.fanInk;
+    }
+    return AppTheme.curtainInk;
+  }
+
+  private bgColor(): ResourceColor {
     if (!this.active) {
       return AppTheme.surfaceSoft;
     }
-    return AppTheme.primarySoft;
+    return AppTheme.surface;
   }
 
-  private fgColor(): string {
-    if (this.mode === 'solid') {
-      return '#FFFFFF';
-    }
+  private fgColor(): ResourceColor {
     if (!this.active) {
       return AppTheme.inkMuted;
     }
-    return AppTheme.primary;
+    return this.activeInk();
   }
 
   private commands(): string {

@@ -1,5 +1,5 @@
 import { emitter } from '@kit.BasicServicesKit';
-import { Device, ExecutionRecord } from '../model/Types';
+import { ChipItem, Device, ExecutionRecord } from '../model/Types';
 import { Defaults } from '../model/Defaults';
 import { Fmt } from '../model/Readers';
 import { Events } from '../model/Keys';
@@ -8,6 +8,7 @@ import { LogRepository } from '../store/LogRepository';
 import { AppIcon } from '../common/AppIcon';
 import { AppTheme } from '../common/AppTheme';
 import { Ui } from '../common/Ui';
+import { ChipRow } from '../components/ChipRow';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 const DOMAIN: number = 0x0001;
@@ -20,14 +21,18 @@ const TAG: string = 'QisheLogPage';
 export struct LogPage {
   @StorageProp('logVersion') @Watch('onLogChanged') logVersion: number = 0;
   @StorageProp('deviceList') devices: Device[] = Defaults.devices();
+  @StorageProp('fontScale') fontScale: number = 1;
   @State logs: ExecutionRecord[] = [];
   @State total: number = 0;
   @State loading: boolean = false;
   @State filterMode: number = 0;
-  @State entered: boolean = false;
   private planListener: (data: emitter.EventData) => void = () => {
     this.reload();
   };
+
+  private contentBottom(): number {
+    return this.fontScale > 1.5 ? 142 : 116;
+  }
 
   aboutToAppear(): void {
     try {
@@ -36,9 +41,6 @@ export struct LogPage {
       hilog.warn(DOMAIN, TAG, 'emitter.on failed');
     }
     this.reload();
-    setTimeout(() => {
-      this.entered = true;
-    }, 30);
   }
 
   aboutToDisappear(): void {
@@ -71,6 +73,34 @@ export struct LogPage {
     this.logs = [];
     this.total = 0;
     Ui.toast(this.getUIContext(), '执行记录已清空');
+  }
+
+  private confirmClearAll(): void {
+    if (this.total === 0) {
+      return;
+    }
+    try {
+      this.getUIContext().showAlertDialog({
+        title: '清空执行记录？',
+        message: `将删除当前全部 ${this.total} 条记录，此操作无法撤销。`,
+        autoCancel: true,
+        alignment: DialogAlignment.Center,
+        primaryButton: {
+          value: '取消',
+          action: () => {
+          }
+        },
+        secondaryButton: {
+          value: '清空',
+          fontColor: AppTheme.danger,
+          action: () => {
+            this.clearAll();
+          }
+        }
+      });
+    } catch (err) {
+      hilog.warn(DOMAIN, TAG, 'show clear dialog failed');
+    }
   }
 
   private sameDay(a: number, b: number): boolean {
@@ -121,19 +151,6 @@ export struct LogPage {
     return this.logs;
   }
 
-  private countOf(mode: number): number {
-    if (mode === 1) {
-      return this.logs.filter((row: ExecutionRecord) => this.isSuccess(row)).length;
-    }
-    if (mode === 2) {
-      return this.logs.filter((row: ExecutionRecord) => this.isConflict(row)).length;
-    }
-    if (mode === 3) {
-      return this.logs.filter((row: ExecutionRecord) => row.skipped).length;
-    }
-    return this.logs.length;
-  }
-
   private tagText(row: ExecutionRecord): string {
     if (row.skipped) {
       return '跳过';
@@ -147,12 +164,12 @@ export struct LogPage {
     return `顺序 ${row.seq}`;
   }
 
-  private tagColor(row: ExecutionRecord): string {
+  private tagColor(row: ExecutionRecord): ResourceColor {
     if (row.skipped) {
       return AppTheme.inkMuted;
     }
     if (row.conflicts.length > 0) {
-      return AppTheme.warning;
+      return AppTheme.conflict;
     }
     if (!row.matched) {
       return AppTheme.inkMuted;
@@ -160,12 +177,12 @@ export struct LogPage {
     return AppTheme.success;
   }
 
-  private tagSoft(row: ExecutionRecord): string {
+  private tagSoft(row: ExecutionRecord): ResourceColor {
     if (row.skipped) {
       return AppTheme.surfaceSoft;
     }
     if (row.conflicts.length > 0) {
-      return AppTheme.warningSoft;
+      return AppTheme.conflictSoft;
     }
     if (!row.matched) {
       return AppTheme.surfaceSoft;
@@ -186,105 +203,87 @@ export struct LogPage {
     return ConditionTextBuilder.actionsText(row.actions, this.devices);
   }
 
-  @Builder
-  filterButton(label: string, mode: number) {
-    Column({ space: 2 }) {
-      Text(`${this.countOf(mode)}`)
-        .fontSize(18)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.filterMode === mode ? AppTheme.primary : AppTheme.ink)
-      Text(label)
-        .fontSize(9)
-        .fontColor(this.filterMode === mode ? AppTheme.primary : AppTheme.inkMuted)
-    }
-    .layoutWeight(1)
-    .padding({ top: 9, bottom: 9 })
-    .backgroundColor(this.filterMode === mode ? AppTheme.primarySoft : Color.Transparent)
-    .borderRadius(14)
-    .onClick(() => {
-      this.filterMode = mode;
-    })
+  private filterChips(): ChipItem[] {
+    return [
+      { value: '0', label: '全部' },
+      { value: '1', label: '成功' },
+      { value: '2', label: '冲突' },
+      { value: '3', label: '跳过' }
+    ];
   }
 
   @Builder
-  logCard(row: ExecutionRecord) {
-    Column({ space: 11 }) {
-      Row({ space: 10 }) {
-        Stack() {
-          Circle({ width: 38, height: 38 }).foregroundColor(this.tagSoft(row))
-          AppIcon({
-            name: row.skipped ? 'clock' : (row.conflicts.length > 0 ? 'smart' : 'check'),
-            iconSize: 19,
-            color: this.tagColor(row),
-            weight: 2
-          })
+  timelineLog(row: ExecutionRecord, isLast: boolean) {
+    Row({ space: 12 }) {
+      Circle({ width: 10, height: 10 })
+        .foregroundColor(this.tagColor(row))
+        .margin({ top: 19 })
+
+      Column({ space: 12 }) {
+        Row({ space: 9 }) {
+          Column({ space: 3 }) {
+            Text(row.ruleName)
+              .fontSize(16)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppTheme.ink)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(Fmt.time(row.ts))
+              .fontSize(13)
+              .fontColor(AppTheme.inkMuted)
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Text(this.tagText(row))
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.tagColor(row))
+            .padding({ left: 9, right: 9, top: 5, bottom: 5 })
+            .backgroundColor(this.tagSoft(row))
+            .borderRadius(10)
         }
-        .width(38)
-        .height(38)
+        .width('100%')
 
-        Column({ space: 3 }) {
-          Text(row.ruleName)
-            .fontSize(14)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.ink)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text(Fmt.time(row.ts))
-            .fontSize(9)
-            .fontColor(AppTheme.inkMuted)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Text(this.tagText(row))
-          .fontSize(10)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.tagColor(row))
-          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .backgroundColor(this.tagSoft(row))
-          .borderRadius(9)
-      }
-      .width('100%')
-
-      Column({ space: 6 }) {
-        Row({ space: 7 }) {
-          Text('触发')
-            .fontSize(9)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.inkMuted)
-            .width(26)
+        Column({ space: 8 }) {
           Text(row.conditionText)
-            .fontSize(11)
+            .fontSize(13)
             .fontColor(AppTheme.inkSecondary)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-        }
-        .width('100%')
-        Row({ space: 7 }) {
-          Text('结果')
-            .fontSize(9)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.inkMuted)
-            .width(26)
+            .width('100%')
           Text(this.resultText(row))
-            .fontSize(11)
-            .fontColor(row.conflicts.length > 0 ? AppTheme.warning : AppTheme.inkMuted)
+            .fontSize(13)
+            .fontColor(row.conflicts.length > 0 ? AppTheme.conflict : AppTheme.inkMuted)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+            .width('100%')
+          if (row.conflicts.length > 0) {
+            Text(`冲突：${row.conflicts[0].ruleName} 让位给 ${row.conflicts[0].keptBy}`)
+              .fontSize(13)
+              .fontColor(AppTheme.conflict)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .padding({ left: 10, right: 10, top: 7, bottom: 7 })
+              .backgroundColor(AppTheme.conflictSoft)
+              .borderRadius(10)
+              .width('100%')
+          }
         }
         .width('100%')
+        .padding(12)
+        .backgroundColor(AppTheme.surfaceSoft)
+        .borderRadius(12)
       }
-      .width('100%')
-      .padding(11)
-      .backgroundColor(AppTheme.surfaceSoft)
-      .borderRadius(13)
+      .layoutWeight(1)
+      .padding(14)
+      .backgroundColor(AppTheme.surface)
+      .borderRadius(AppTheme.radiusCard)
+      .border({ width: 0.8, color: AppTheme.line })
+      .shadow(AppTheme.cardShadow())
     }
     .width('100%')
-    .padding(14)
-    .backgroundColor(AppTheme.surface)
-    .borderRadius(AppTheme.radiusL)
+    .alignItems(VerticalAlign.Top)
   }
 
   build() {
@@ -292,25 +291,27 @@ export struct LogPage {
       Row() {
         Column({ space: 2 }) {
           Text('日志')
-            .fontSize(28)
+            .fontSize(AppTheme.fontTitle)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.ink)
           Text(`保留最近 500 条 · 当前共 ${this.total} 条`)
-            .fontSize(11)
+            .fontSize(AppTheme.fontCaption)
             .fontColor(AppTheme.inkMuted)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
         Stack() {
-          Circle({ width: 42, height: 42 }).foregroundColor(AppTheme.surface)
+          Circle({ width: 44, height: 44 }).foregroundColor(AppTheme.surface)
           AppIcon({ name: 'trash', iconSize: 20, color: AppTheme.ink })
         }
-        .width(42)
-        .height(42)
-        .shadow({ radius: 10, color: '#0C000000', offsetX: 0, offsetY: 4 })
+        .width(44)
+        .height(44)
+        .border({ width: 0.8, color: AppTheme.line })
+        .borderRadius(22)
+        .accessibilityText('清空执行记录')
         .onClick(() => {
-          this.clearAll();
+          this.confirmClearAll();
         })
       }
       .width('100%')
@@ -318,18 +319,19 @@ export struct LogPage {
 
       Column({ space: 12 }) {
         Row({ space: 4 }) {
-          this.filterButton('全部', 0)
-          this.filterButton('成功', 1)
-          this.filterButton('冲突', 2)
-          this.filterButton('跳过', 3)
+          ChipRow({
+            label: '',
+            items: this.filterChips(),
+            current: `${this.filterMode}`,
+            onPick: (value: string) => {
+              this.filterMode = Number.parseInt(value);
+            }
+          })
         }
         .width('100%')
-        .padding(4)
+        .padding({ left: 4, right: 4, top: 2, bottom: 2 })
         .backgroundColor(AppTheme.surface)
-        .borderRadius(19)
-        .opacity(this.entered ? 1 : 0)
-        .translate({ y: this.entered ? 0 : 12 })
-        .animation({ duration: 380, curve: Curve.EaseOut })
+        .borderRadius(AppTheme.radiusCard)
 
         if (this.logs.length === 0) {
           Column({ space: 9 }) {
@@ -338,11 +340,11 @@ export struct LogPage {
               AppIcon({ name: 'log', iconSize: 32, color: AppTheme.inkMuted, weight: 1.6 })
             }
             Text('暂无执行记录')
-              .fontSize(15)
+              .fontSize(AppTheme.fontBody)
               .fontWeight(FontWeight.Medium)
               .fontColor(AppTheme.inkSecondary)
             Text('调整首页环境参数，规则命中后会出现在这里')
-              .fontSize(11)
+              .fontSize(AppTheme.fontCaption)
               .fontColor(AppTheme.inkMuted)
           }
           .width('100%')
@@ -351,10 +353,10 @@ export struct LogPage {
         } else if (this.filteredLogs().length === 0) {
           Column({ space: 8 }) {
             Text('没有该状态的记录')
-              .fontSize(14)
+              .fontSize(AppTheme.fontBody)
               .fontColor(AppTheme.inkSecondary)
             Text('切换上方筛选查看其他执行结果')
-              .fontSize(11)
+              .fontSize(AppTheme.fontCaption)
               .fontColor(AppTheme.inkMuted)
           }
           .width('100%')
@@ -362,13 +364,13 @@ export struct LogPage {
           .justifyContent(FlexAlign.Center)
         } else {
           Scroll() {
-            Column({ space: 10 }) {
+            Column({ space: 4 }) {
               ForEach(this.filteredLogs(), (row: ExecutionRecord, index: number) => {
                 Column({ space: 7 }) {
                   if (this.isNewDay(index)) {
                     Row({ space: 8 }) {
                       Text(this.dayLabel(row.ts))
-                        .fontSize(11)
+                        .fontSize(13)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(AppTheme.inkMuted)
                       Divider()
@@ -378,13 +380,13 @@ export struct LogPage {
                     .width('100%')
                     .padding({ top: 4, bottom: 2 })
                   }
-                  this.logCard(row)
+                  this.timelineLog(row, index === this.filteredLogs().length - 1)
                 }
                 .width('100%')
-              }, (row: ExecutionRecord) => `${row.id}-${row.ts}-${this.filterMode}`)
+              }, (row: ExecutionRecord) => `${row.id}-${row.ts}-${row.seq}-${row.ruleId}`)
             }
             .width('100%')
-            .padding({ bottom: 104 })
+            .padding({ bottom: this.contentBottom() })
           }
           .width('100%')
           .layoutWeight(1)
@@ -398,6 +400,6 @@ export struct LogPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.bg)
+    .backgroundColor(Color.Transparent)
   }
 }

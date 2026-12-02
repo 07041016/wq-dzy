@@ -54,6 +54,20 @@ export class Boot {
     const rdbOk: boolean = await rdbP;
     const logCount: number = rdbOk ? await LogRepository.count() : 0;
 
+    const devicesChanged: boolean = Boot.applyRoomLayout(devices);
+    let scenesChanged: boolean = false;
+    for (let i = 0; i < scenes.length; i++) {
+      if (Boot.applyRoomLayout(scenes[i].devices)) {
+        scenesChanged = true;
+      }
+    }
+    if (devicesChanged) {
+      await RuleRepository.saveDevices(devices);
+    }
+    if (scenesChanged) {
+      await SceneRepository.saveScenes(scenes);
+    }
+
     AppStorage.setOrCreate<AutomationRule[]>(Keys.RULES, rules);
     AppStorage.setOrCreate<Device[]>(Keys.DEVICES, devices);
     AppStorage.setOrCreate<EnvSnapshot>(Keys.ENV, env);
@@ -68,6 +82,24 @@ export class Boot {
 
     hilog.info(DOMAIN, TAG, 'restored %{public}d rules / %{public}d devices / %{public}d logs in %{public}d ms',
       rules.length, devices.length, logCount, Date.now() - begin);
+  }
+
+  private static applyRoomLayout(devices: Device[]): boolean {
+    let changed: boolean = false;
+    for (let i = 0; i < devices.length; i++) {
+      if (devices[i].room !== 'A-302') {
+        continue;
+      }
+      changed = true;
+      if (devices[i].id === 'd-curtain') {
+        devices[i].room = '阳台';
+      } else if (devices[i].id === 'd-light-bed' || devices[i].id === 'd-fan') {
+        devices[i].room = '休息区';
+      } else {
+        devices[i].room = '起居区';
+      }
+    }
+    return changed;
   }
 
   /** 退出前强制落盘，避免最后一次拖动丢失 */

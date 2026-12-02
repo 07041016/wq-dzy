@@ -21,12 +21,14 @@ export struct ScenePage {
   @StorageLink('activeSceneId') activeSceneId: string = '';
   @StorageLink('envSnapshot') env: EnvSnapshot = Defaults.env();
   @StorageLink('deviceList') devices: Device[] = Defaults.devices();
-  @State entered: boolean = false;
+  @StorageProp('fontScale') fontScale: number = 1;
 
-  aboutToAppear(): void {
-    setTimeout(() => {
-      this.entered = true;
-    }, 30);
+  private contentBottom(): number {
+    return this.fontScale > 1.5 ? 140 : 108;
+  }
+
+  private tileWidth(): string {
+    return this.fontScale > 1.5 ? '100%' : '48.6%';
   }
 
   private apply(scene: SceneProfile): void {
@@ -107,11 +109,11 @@ export struct ScenePage {
       Row() {
         Column({ space: 2 }) {
           Text('场景')
-            .fontSize(28)
+            .fontSize(AppTheme.fontTitle)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.ink)
           Text('一键切换整个宿舍的氛围')
-            .fontSize(12)
+            .fontSize(AppTheme.fontCaption)
             .fontColor(AppTheme.inkMuted)
         }
         .alignItems(HorizontalAlign.Start)
@@ -120,13 +122,15 @@ export struct ScenePage {
         Row({ space: 5 }) {
           AppIcon({ name: 'plus', iconSize: 15, color: AppTheme.primary, weight: 2 })
           Text('另存当前')
-            .fontSize(12)
+            .fontSize(AppTheme.fontCaption)
             .fontWeight(FontWeight.Medium)
             .fontColor(AppTheme.primary)
         }
         .padding({ left: 12, right: 14, top: 9, bottom: 9 })
+        .height(44)
         .backgroundColor(AppTheme.primarySoft)
-        .borderRadius(17)
+        .borderRadius(AppTheme.radiusButton)
+        .accessibilityText('另存当前场景')
         .onClick(() => {
           this.saveCurrent();
         })
@@ -136,96 +140,94 @@ export struct ScenePage {
 
       Scroll() {
         Column({ space: 14 }) {
-          Stack({ alignContent: Alignment.TopStart }) {
-            Circle({ width: 220, height: 220 })
-              .foregroundColor('#10FFFFFF')
-              .offset({ x: 245, y: -105 })
-              .hitTestBehavior(HitTestMode.None)
-            Circle({ width: 92, height: 92 })
-              .foregroundColor('#0FFFFFFF')
-              .offset({ x: -26, y: 132 })
-              .hitTestBehavior(HitTestMode.None)
-
-            Column({ space: 15 }) {
-              Row() {
-                Row({ space: 6 }) {
-                  AppIcon({ name: 'spark', iconSize: 16, color: AppTheme.onPrimary })
-                  Text('智能建议')
-                    .fontSize(11)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(AppTheme.onPrimary)
-                }
-                .padding({ left: 9, right: 9, top: 5, bottom: 5 })
-                .backgroundColor('#26FFFFFF')
-                .borderRadius(12)
-                Blank()
-                Text(`当前 ${Fmt.num(this.env.temperature, 1)}℃`)
-                  .fontSize(11)
-                  .fontColor('#DCE7FF')
+          Column({ space: 12 }) {
+            Row() {
+              Row({ space: 6 }) {
+                AppIcon({ name: 'spark', iconSize: 16, color: AppTheme.primary })
+                Text('智能建议')
+                  .fontSize(13)
+                  .fontWeight(AppTheme.weightTitle)
+                  .fontColor(AppTheme.primary)
               }
+              Blank()
+              Text(`当前 ${Fmt.num(this.env.temperature, 1)}℃`)
+                .fontSize(12)
+                .fontColor(AppTheme.inkMuted)
+            }
+            .width('100%')
+
+            Text(this.suggestionTitle())
+              .fontSize(20)
+              .fontWeight(AppTheme.weightTitle)
+              .fontColor(AppTheme.ink)
+              .maxLines(2)
               .width('100%')
 
-              Column({ space: 5 }) {
-                Text('此刻建议')
-                  .fontSize(12)
-                  .fontColor('#DCE7FF')
-                Text(this.suggestionTitle())
-                  .fontSize(23)
-                  .fontWeight(FontWeight.Bold)
+            if (this.fontScale > 1.5) {
+              Column({ space: 8 }) {
+                Text('立即执行')
+                  .fontSize(14)
+                  .fontWeight(AppTheme.weightTitle)
                   .fontColor(AppTheme.onPrimary)
-                  .maxLines(2)
+                  .height(44)
+                  .padding({ left: 18, right: 18 })
+                  .textAlign(TextAlign.Center)
+                  .backgroundColor(AppTheme.primary)
+                  .borderRadius(22)
+                  .accessibilityText('立即执行智能推荐场景')
+                  .onClick(() => {
+                    this.applySuggestion();
+                  })
+                Text('根据亮度与温度推荐')
+                  .fontSize(12)
+                  .fontColor(AppTheme.inkMuted)
               }
-              .alignItems(HorizontalAlign.Start)
               .width('100%')
-
+              .alignItems(HorizontalAlign.Start)
+            } else {
               Row() {
                 Text('立即执行')
-                  .fontSize(12)
-                  .fontWeight(FontWeight.Bold)
-              .fontColor(AppTheme.onPrimary)
-                  .padding({ left: 16, right: 16, top: 9, bottom: 9 })
-              .backgroundColor('#26FFFFFF')
-                  .borderRadius(15)
+                  .fontSize(14)
+                  .fontWeight(AppTheme.weightTitle)
+                  .fontColor(AppTheme.onPrimary)
+                  .height(44)
+                  .padding({ left: 18, right: 18 })
+                  .textAlign(TextAlign.Center)
+                  .backgroundColor(AppTheme.primary)
+                  .borderRadius(22)
+                  .accessibilityText('立即执行智能推荐场景')
                   .onClick(() => {
                     this.applySuggestion();
                   })
                 Blank()
                 Text('根据亮度与温度推荐')
-                  .fontSize(10)
-                  .fontColor('#DCE7FF')
+                  .fontSize(12)
+                  .fontColor(AppTheme.inkMuted)
               }
               .width('100%')
             }
-            .width('100%')
           }
           .width('100%')
-          .height(190)
-          .padding(18)
-          .linearGradient({
-            angle: 138,
-            colors: [['#3B7BFF', 0.0], [AppTheme.primary, 1.0]]
-          })
-          .borderRadius(AppTheme.radiusXL)
-          .clip(true)
-          .shadow({ radius: 20, color: '#280A59F7', offsetX: 0, offsetY: 9 })
-          .opacity(this.entered ? 1 : 0)
-          .translate({ y: this.entered ? 0 : 14 })
-          .animation({ duration: 400, curve: Curve.EaseOut })
+          .padding(16)
+          .backgroundColor(AppTheme.primarySoft)
+          .border({ width: 0.8, color: AppTheme.primaryContainer })
+          .borderRadius(AppTheme.radiusSheet)
+          .shadow(AppTheme.cardShadow())
 
           Row() {
             Text('全部场景')
-              .fontSize(18)
+              .fontSize(AppTheme.fontTitle)
               .fontWeight(FontWeight.Bold)
               .fontColor(AppTheme.ink)
             Text(`  ${this.scenes.length}`)
-              .fontSize(11)
+              .fontSize(AppTheme.fontCaption)
               .fontColor(AppTheme.inkMuted)
             Blank()
             if (this.activeSceneId.length > 0) {
               Row({ space: 4 }) {
                 Circle({ width: 5, height: 5 }).foregroundColor(AppTheme.success)
                 Text('场景已生效')
-                  .fontSize(10)
+                  .fontSize(AppTheme.fontCaption)
                   .fontColor(AppTheme.success)
               }
             }
@@ -238,9 +240,9 @@ export struct ScenePage {
               Column() {
                 this.sceneTile(scene, index)
               }
-              .width('48.6%')
+              .width(this.tileWidth())
               .margin({ bottom: 10 })
-            }, (scene: SceneProfile) => `${scene.id}-${this.activeSceneId}`)
+            }, (scene: SceneProfile) => scene.id)
           }
           .width('100%')
 
@@ -253,11 +255,11 @@ export struct ScenePage {
             .height(40)
             Column({ space: 3 }) {
               Text('场景会保存环境与设备快照')
-                .fontSize(12)
+                .fontSize(AppTheme.fontBody)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(AppTheme.ink)
               Text('另存当前后，可随时恢复此刻的完整状态')
-                .fontSize(10)
+                .fontSize(AppTheme.fontCaption)
                 .fontColor(AppTheme.inkMuted)
             }
             .alignItems(HorizontalAlign.Start)
@@ -266,10 +268,11 @@ export struct ScenePage {
           .width('100%')
           .padding(14)
           .backgroundColor(AppTheme.surface)
-          .borderRadius(AppTheme.radiusM)
+          .borderRadius(AppTheme.radiusCard)
+          .shadow(AppTheme.cardShadow())
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 108 })
+        .padding({ left: 16, right: 16, bottom: this.contentBottom() })
       }
       .width('100%')
       .layoutWeight(1)
@@ -278,7 +281,7 @@ export struct ScenePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.bg)
+    .backgroundColor(Color.Transparent)
   }
 }
 
@@ -291,18 +294,24 @@ struct SceneTile {
   onApply: () => void = () => {
   };
 
-  private gradientStart(): string {
-    const starts: string[] = ['#EAF2FF', '#DFEAFF', '#F0F5FF', '#E5EEFF', '#EDF4FF'];
-    return starts[this.index % starts.length];
+  private ink(): ResourceColor {
+    if (this.index % 3 === 1) {
+      return AppTheme.acInk;
+    }
+    if (this.index % 3 === 2) {
+      return AppTheme.curtainInk;
+    }
+    return AppTheme.lightInk;
   }
 
-  private gradientEnd(): string {
-    const ends: string[] = ['#C8DBFF', '#BCD2FF', '#D4E3FF', '#C4D8FF', '#D1E0FF'];
-    return ends[this.index % ends.length];
-  }
-
-  private ink(): string {
-    return AppTheme.primary;
+  private tint(): ResourceColor {
+    if (this.index % 3 === 1) {
+      return AppTheme.sceneMoonTint;
+    }
+    if (this.index % 3 === 2) {
+      return AppTheme.sceneAwayTint;
+    }
+    return AppTheme.sceneSunTint;
   }
 
   private icon(): string {
@@ -310,7 +319,7 @@ struct SceneTile {
     return icons[this.index % icons.length];
   }
 
-  private subInk(): string {
+  private subInk(): ResourceColor {
     return AppTheme.primaryDeep;
   }
 
@@ -318,76 +327,79 @@ struct SceneTile {
     return this.scene.devices.filter((d: Device) => d.power).length;
   }
 
+  private actionSummary(): string {
+    const light: number = this.scene.devices.filter((d: Device) =>
+      d.kind === 'light' && d.power).length;
+    const ac: Device | undefined = this.scene.devices.find((d: Device) => d.kind === 'ac');
+    const curtain: Device | undefined = this.scene.devices.find((d: Device) => d.kind === 'curtain');
+    const air: string = ac !== undefined && ac.power
+      ? `空调 ${Fmt.num(ac.props['temperature'], 0)}℃`
+      : '空调关闭';
+    const shade: string = curtain !== undefined && curtain.props['position'] > 0
+      ? `窗帘 ${Fmt.num(curtain.props['position'], 0)}%`
+      : '窗帘收起';
+    return `${light > 0 ? '灯光开启' : '灯光关闭'} · ${air} · ${shade}`;
+  }
+
   build() {
-    Stack({ alignContent: Alignment.TopStart }) {
-      Circle({ width: 120, height: 120 })
-        .foregroundColor('#24FFFFFF')
-        .offset({ x: 118, y: -48 })
-        .hitTestBehavior(HitTestMode.None)
-      Circle({ width: 66, height: 66 })
-        .foregroundColor('#18FFFFFF')
-        .offset({ x: -22, y: 126 })
-        .hitTestBehavior(HitTestMode.None)
-
-      Column({ space: 12 }) {
-        Row() {
-          Stack() {
-            Circle({ width: 42, height: 42 }).foregroundColor('#2CFFFFFF')
-            AppIcon({ name: this.icon(), iconSize: 22, color: this.ink(), weight: 1.9 })
-          }
-          .width(42)
-          .height(42)
-          Blank()
-          if (this.active) {
-            Row({ space: 4 }) {
-              Circle({ width: 5, height: 5 }).foregroundColor(this.ink())
-              Text('生效中')
-                .fontSize(9)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(this.ink())
-            }
-            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
-            .backgroundColor('#38FFFFFF')
-            .borderRadius(11)
-          } else {
-            Stack() {
-              Circle({ width: 28, height: 28 }).foregroundColor('#2CFFFFFF')
-              AppIcon({ name: 'chevron', iconSize: 14, color: this.ink(), weight: 2 })
-            }
-          }
+    Column({ space: 12 }) {
+      Row() {
+        Stack({ alignContent: Alignment.Center }) {
+          Circle({ width: 38, height: 38 }).foregroundColor(AppTheme.surface)
+          AppIcon({ name: this.icon(), iconSize: 20, color: this.ink(), weight: 1.9 })
         }
-        .width('100%')
-
+        .width(38)
+        .height(38)
         Blank()
-
-        Column({ space: 4 }) {
-          Text(this.scene.name)
-            .fontSize(19)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.ink)
-            .maxLines(1)
-          Text(`${Fmt.num(this.scene.env.temperature, 0)}℃ · ${Fmt.num(this.scene.env.humidity, 0)}% · ${this.running()} 台运行`)
-            .fontSize(10)
-            .fontColor(this.subInk())
-            .maxLines(1)
+        if (this.active) {
+          Text('生效中')
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.ink())
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+            .backgroundColor(AppTheme.surface)
+            .borderRadius(10)
+        } else {
+          AppIcon({ name: 'chevron', iconSize: 15, color: AppTheme.inkMuted, weight: 2 })
         }
-        .alignItems(HorizontalAlign.Start)
-        .width('100%')
       }
       .width('100%')
-      .height('100%')
+
+      Column({ space: 3 }) {
+        Text(this.scene.name)
+          .fontSize(20)
+          .fontWeight(AppTheme.weightTitle)
+          .fontColor(AppTheme.ink)
+          .maxLines(1)
+        Text(`${Fmt.num(this.scene.env.temperature, 0)}℃ · ${Fmt.num(this.scene.env.humidity, 0)}% · ${this.running()} 台运行`)
+          .fontSize(12)
+          .fontColor(this.subInk())
+          .maxLines(2)
+        Text(this.actionSummary())
+          .fontSize(12)
+          .fontColor(AppTheme.inkMuted)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .width('100%')
     }
     .width('100%')
-    .height(170)
+    .constraintSize({ minHeight: 152 })
     .padding(14)
     .linearGradient({
       angle: 145,
-      colors: [[this.gradientStart(), 0.0], [this.gradientEnd(), 1.0]]
+      colors: [[this.tint(), 0.0], [AppTheme.surface, 1.0]]
     })
-    .borderRadius(AppTheme.radiusL)
-    .clip(true)
+    .borderRadius(AppTheme.radiusCard)
+    .border({
+      width: 0.8,
+      color: this.active ? this.ink() : AppTheme.line
+    })
+    .shadow(AppTheme.cardShadow())
     .scale({ x: this.pressed ? 0.97 : 1, y: this.pressed ? 0.97 : 1 })
     .animation({ curve: curves.springMotion(0.28, 0.72) })
+    .accessibilityText(`执行${this.scene.name}场景`)
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {
         this.pressed = true;

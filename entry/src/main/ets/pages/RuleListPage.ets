@@ -1,4 +1,4 @@
-import { AutomationRule, Device, EnvSnapshot } from '../model/Types';
+import { AutomationRule, ChipItem, Device, EnvSnapshot } from '../model/Types';
 import { Defaults } from '../model/Defaults';
 import { ConditionTextBuilder } from '../engine/ConditionTextBuilder';
 import { RuleRepository } from '../store/RuleRepository';
@@ -6,6 +6,8 @@ import { TickRunner } from '../viewmodel/TickRunner';
 import { AppIcon } from '../common/AppIcon';
 import { AppTheme } from '../common/AppTheme';
 import { Ui } from '../common/Ui';
+import { ChipRow } from '../components/ChipRow';
+import { AppSwitch } from '../components/AppSwitch';
 
 /**
  * 自动化页：运行总览、状态筛选和一句话规则卡。
@@ -17,13 +19,11 @@ export struct RuleListPage {
   @StorageProp('deviceList') devices: Device[] = Defaults.devices();
   @StorageProp('envSnapshot') env: EnvSnapshot = Defaults.env();
   @StorageProp('conflictTip') conflictTip: string = '';
+  @StorageProp('fontScale') fontScale: number = 1;
   @State filterMode: number = 0;
-  @State entered: boolean = false;
 
-  aboutToAppear(): void {
-    setTimeout(() => {
-      this.entered = true;
-    }, 30);
+  private contentBottom(): number {
+    return this.fontScale > 1.5 ? 146 : 116;
   }
 
   private sorted(): AutomationRule[] {
@@ -108,143 +108,175 @@ export struct RuleListPage {
     return 'smart';
   }
 
-  private ruleTint(index: number): string {
-    return AppTheme.primarySoft;
-  }
-
-  private ruleInk(index: number): string {
+  private ruleInk(index: number): ResourceColor {
     return AppTheme.primary;
   }
 
-  @Builder
-  filterChip(label: string, value: number) {
-    Row({ space: 5 }) {
-      Text(label)
-        .fontSize(12)
-        .fontWeight(this.filterMode === value ? FontWeight.Bold : FontWeight.Normal)
-        .fontColor(this.filterMode === value ? AppTheme.ink : AppTheme.inkMuted)
-      Text(`${this.filterCount(value)}`)
-        .fontSize(10)
-        .fontColor(this.filterMode === value ? AppTheme.primary : AppTheme.inkMuted)
+  private filterKey(): string {
+    if (this.filterMode === 1) {
+      return 'enabled';
     }
-    .padding({ left: 13, right: 13, top: 8, bottom: 8 })
-    .backgroundColor(this.filterMode === value ? AppTheme.surface : Color.Transparent)
-    .borderRadius(15)
-    .shadow({
-      radius: this.filterMode === value ? 8 : 0,
-      color: '#0D000000',
-      offsetX: 0,
-      offsetY: 3
-    })
-    .onClick(() => {
-      this.filterMode = value;
-    })
+    if (this.filterMode === 2) {
+      return 'paused';
+    }
+    return 'all';
+  }
+
+  private filterItems(): ChipItem[] {
+    return [
+      { value: 'all', label: `全部 ${this.filterCount(0)}` },
+      { value: 'enabled', label: `启用 ${this.filterCount(1)}` },
+      { value: 'paused', label: `暂停 ${this.filterCount(2)}` }
+    ];
+  }
+
+  private priorityColor(rule: AutomationRule): ResourceColor {
+    if (rule.priority >= 80) {
+      return AppTheme.primaryDeep;
+    }
+    if (rule.priority >= 50) {
+      return AppTheme.primary;
+    }
+    return AppTheme.inkFaint;
   }
 
   @Builder
   ruleCard(rule: AutomationRule, index: number) {
-    Column({ space: 13 }) {
-      Row({ space: 11 }) {
-        Stack() {
-          Circle({ width: 44, height: 44 }).foregroundColor(this.ruleTint(index))
-          AppIcon({
-            name: this.ruleIcon(rule.name),
-            iconSize: 22,
-            color: this.ruleInk(index),
-            weight: 1.9
-          })
-        }
-        .width(44)
-        .height(44)
+    Row({ space: 12 }) {
+      Column()
+        .width(4)
+        .height(82)
+        .borderRadius(2)
+        .backgroundColor(this.priorityColor(rule))
+        .onClick(() => {
+          this.openEditor(rule.id);
+        })
 
-        Column({ space: 4 }) {
-          Row({ space: 7 }) {
+      Column({ space: 12 }) {
+        Row({ space: 10 }) {
+          Stack() {
+            Circle({ width: 38, height: 38 }).foregroundColor(AppTheme.surfaceSoft)
+            AppIcon({
+              name: this.ruleIcon(rule.name),
+              iconSize: 19,
+              color: rule.enabled ? this.ruleInk(index) : AppTheme.inkMuted,
+              weight: 1.9
+            })
+          }
+          .width(38)
+          .height(38)
+          .onClick(() => {
+            this.openEditor(rule.id);
+          })
+
+          Column({ space: 3 }) {
             Text(rule.name)
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
               .fontColor(rule.enabled ? AppTheme.ink : AppTheme.inkMuted)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-            Text(`P${rule.priority}`)
-              .fontSize(10)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(rule.enabled ? AppTheme.primary : AppTheme.inkMuted)
-              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
-              .backgroundColor(rule.enabled ? AppTheme.primarySoft : AppTheme.surfaceSoft)
-              .borderRadius(8)
-          }
-          .width('100%')
-          Row({ space: 5 }) {
-            Circle({ width: 5, height: 5 })
-              .foregroundColor(rule.enabled ? AppTheme.success : AppTheme.inkFaint)
-            Text(rule.enabled ? '自动运行中' : '已暂停')
-              .fontSize(10)
-              .fontColor(rule.enabled ? AppTheme.success : AppTheme.inkMuted)
-            if (rule.cooldownMs > 0) {
-              Text(`· 冷却 ${Math.round(rule.cooldownMs / 1000)}s`)
-                .fontSize(10)
-                .fontColor(AppTheme.inkMuted)
+            Row({ space: 6 }) {
+              Text(`P${rule.priority}`)
+                .fontSize(AppTheme.fontCaption)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.priorityColor(rule))
+              Text(rule.enabled ? '运行中' : '已暂停')
+                .fontSize(AppTheme.fontCaption)
+                .fontColor(rule.enabled ? AppTheme.success : AppTheme.inkMuted)
+              if (rule.cooldownMs > 0) {
+                Text(`冷却 ${Math.round(rule.cooldownMs / 1000)}s`)
+                  .fontSize(AppTheme.fontCaption)
+                  .fontColor(AppTheme.inkMuted)
+              }
             }
           }
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Toggle({ type: ToggleType.Switch, isOn: rule.enabled })
-          .selectedColor(AppTheme.primary)
-          .switchPointColor(Color.White)
-          .onChange(() => {
-            this.toggle(rule.id);
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          .onClick(() => {
+            this.openEditor(rule.id);
           })
-      }
-      .width('100%')
 
-      Column({ space: 9 }) {
-        Row({ space: 9 }) {
-          Text('如果')
-            .fontSize(10)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.primary)
-            .width(28)
-          Text(ConditionTextBuilder.toLogText(rule.conditionGroup, this.env, this.devices))
-            .fontSize(12)
-            .fontColor(AppTheme.inkSecondary)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+          RuleToggle({
+            ruleEnabled: rule.enabled,
+            label: `${rule.name}规则开关`,
+            onToggle: () => {
+              this.toggle(rule.id);
+            }
+          })
         }
         .width('100%')
 
-        Row({ space: 9 }) {
-          Text('执行')
-            .fontSize(10)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.inkMuted)
-            .width(28)
-          Text(ConditionTextBuilder.actionsText(rule.actions, this.devices))
-            .fontSize(12)
-            .fontColor(AppTheme.inkMuted)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+        Column({ space: 7 }) {
+          if (this.fontScale > 1.5) {
+            Text('如果')
+              .fontSize(AppTheme.fontCaption)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppTheme.primary)
+            Text(ConditionTextBuilder.toLogText(rule.conditionGroup, this.env, this.devices))
+              .fontSize(13)
+              .fontColor(AppTheme.inkSecondary)
+              .maxLines(3)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+            Text('执行')
+              .fontSize(AppTheme.fontCaption)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppTheme.inkMuted)
+            Text(ConditionTextBuilder.actionsText(rule.actions, this.devices))
+              .fontSize(13)
+              .fontColor(AppTheme.inkMuted)
+              .maxLines(3)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+          } else {
+            Row({ space: 8 }) {
+              Text('如果')
+                .fontSize(AppTheme.fontCaption)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(AppTheme.primary)
+                .width(30)
+              Text(ConditionTextBuilder.toLogText(rule.conditionGroup, this.env, this.devices))
+                .fontSize(13)
+                .fontColor(AppTheme.inkSecondary)
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+            }
+            .width('100%')
+
+            Row({ space: 8 }) {
+              Text('执行')
+                .fontSize(AppTheme.fontCaption)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(AppTheme.inkMuted)
+                .width(30)
+              Text(ConditionTextBuilder.actionsText(rule.actions, this.devices))
+                .fontSize(13)
+                .fontColor(AppTheme.inkMuted)
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+            }
+            .width('100%')
+          }
         }
         .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        .padding(12)
+        .backgroundColor(AppTheme.surfaceSoft)
+        .borderRadius(12)
+        .onClick(() => {
+          this.openEditor(rule.id);
+        })
       }
-      .width('100%')
-      .padding(12)
-      .backgroundColor(AppTheme.surfaceSoft)
-      .borderRadius(14)
+      .layoutWeight(1)
     }
     .width('100%')
-    .padding(15)
+    .padding({ left: 14, right: 14, top: 15, bottom: 15 })
     .backgroundColor(AppTheme.surface)
     .borderRadius(AppTheme.radiusL)
-    .opacity(rule.enabled ? 1 : 0.72)
-    .animation({ duration: 220, curve: Curve.EaseOut })
-    .onClick(() => {
-      this.openEditor(rule.id);
-    })
+    .shadow(AppTheme.cardShadow())
   }
 
   build() {
@@ -252,27 +284,29 @@ export struct RuleListPage {
       Row() {
         Column({ space: 2 }) {
           Text('自动化')
-            .fontSize(28)
+            .fontSize(AppTheme.fontTitle)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.ink)
           Text('让设备根据环境自己工作')
-            .fontSize(12)
+            .fontSize(13)
             .fontColor(AppTheme.inkMuted)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
         Row({ space: 5 }) {
-          AppIcon({ name: 'plus', iconSize: 16, color: '#FFFFFF', weight: 2 })
+          AppIcon({ name: 'plus', iconSize: 16, color: AppTheme.onPrimary, weight: 2 })
           Text('新建')
             .fontSize(13)
             .fontWeight(FontWeight.Bold)
-            .fontColor(Color.White)
+            .fontColor(AppTheme.onPrimary)
         }
         .padding({ left: 14, right: 16, top: 9, bottom: 9 })
+        .height(44)
         .backgroundColor(AppTheme.primary)
         .borderRadius(18)
-        .shadow({ radius: 12, color: '#280A59F7', offsetX: 0, offsetY: 6 })
+        .shadow({ radius: 12, color: AppTheme.primaryContainer, offsetX: 0, offsetY: 2 })
+        .accessibilityText('新建自动化规则')
         .onClick(() => {
           this.openEditor('');
         })
@@ -282,128 +316,94 @@ export struct RuleListPage {
 
       Scroll() {
         Column({ space: 14 }) {
-          Stack({ alignContent: Alignment.TopStart }) {
-            Circle({ width: 180, height: 180 })
-              .foregroundColor('#12FFFFFF')
-              .offset({ x: 250, y: -94 })
-              .hitTestBehavior(HitTestMode.None)
-
-            Column({ space: 16 }) {
-              Row() {
-                Column({ space: 4 }) {
-                  Row({ space: 6 }) {
-                    Circle({ width: 6, height: 6 }).foregroundColor(AppTheme.success)
-                    Text('自动化引擎在线')
-                      .fontSize(11)
-                      .fontColor('#BFFFFFFF')
-                  }
-                  Row() {
-                    Text(`${this.enabledCount()}`)
-                      .fontSize(46)
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(Color.White)
-                    Text(` / ${this.rules.length} 条规则正在待命`)
-                      .fontSize(12)
-                      .fontColor('#CFFFFFFF')
-                      .margin({ left: 8, bottom: 9 })
-                  }
-                  .alignItems(VerticalAlign.Bottom)
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                Stack() {
-                  Circle({ width: 54, height: 54 }).foregroundColor('#1AFFFFFF')
-                  AppIcon({ name: 'smart', iconSize: 27, color: '#FFFFFF' })
-                }
+          Column({ space: 14 }) {
+            Row() {
+              Column({ space: 3 }) {
+                Text('自动化运行中')
+                  .fontSize(AppTheme.fontBody)
+                  .fontWeight(AppTheme.weightTitle)
+                  .fontColor(AppTheme.ink)
+                Text(`${this.enabledCount()}/${this.rules.length} 条规则已启用`)
+                  .fontSize(12)
+                  .fontColor(AppTheme.inkMuted)
               }
-              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
 
-              Row() {
-                Column({ space: 2 }) {
-                  Text(`${this.highestPriority()}`)
-                    .fontSize(17)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(Color.White)
-                  Text('最高优先级')
-                    .fontSize(9)
-                    .fontColor('#AFFFFFFF')
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-                Column({ space: 2 }) {
-                  Text(`${this.rules.length - this.enabledCount()}`)
-                    .fontSize(17)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(Color.White)
-                  Text('已暂停')
-                    .fontSize(9)
-                    .fontColor('#AFFFFFFF')
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-                Column({ space: 2 }) {
-                  Text(this.conflictTip.length > 0 ? '注意' : '稳定')
-                    .fontSize(17)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(this.conflictTip.length > 0 ? AppTheme.warning : AppTheme.success)
-                  Text('冲突状态')
-                    .fontSize(9)
-                    .fontColor('#AFFFFFFF')
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
+              Row({ space: 5 }) {
+                Circle({ width: 6, height: 6 })
+                  .foregroundColor(this.conflictTip.length > 0 ? AppTheme.warning : AppTheme.success)
+                Text(this.conflictTip.length > 0 ? '需关注' : '运行稳定')
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.conflictTip.length > 0 ? AppTheme.warning : AppTheme.success)
               }
-              .width('100%')
-              .padding({ top: 13 })
-              .border({ width: { top: 1 }, color: '#1FFFFFFF' })
+              .padding({ left: 9, right: 9, top: 5, bottom: 5 })
+              .backgroundColor(this.conflictTip.length > 0 ? AppTheme.warningSoft : AppTheme.successSoft)
+              .borderRadius(14)
             }
             .width('100%')
+
+            Row() {
+              Column({ space: 2 }) {
+                Text(`${this.highestPriority()}`)
+                  .fontSize(18)
+                  .fontWeight(AppTheme.weightTitle)
+                  .fontColor(AppTheme.ink)
+                Text('最高优先级')
+                  .fontSize(12)
+                  .fontColor(AppTheme.inkMuted)
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Column({ space: 2 }) {
+                Text(`${this.rules.length - this.enabledCount()}`)
+                  .fontSize(18)
+                  .fontWeight(AppTheme.weightTitle)
+                  .fontColor(AppTheme.ink)
+                Text('已暂停')
+                  .fontSize(12)
+                  .fontColor(AppTheme.inkMuted)
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Column({ space: 2 }) {
+                Text(`${this.rules.length}`)
+                  .fontSize(18)
+                  .fontWeight(AppTheme.weightTitle)
+                  .fontColor(AppTheme.ink)
+                Text('全部规则')
+                  .fontSize(12)
+                  .fontColor(AppTheme.inkMuted)
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+            }
+            .width('100%')
+            .padding({ top: 12 })
+            .border({ width: { top: 0.8 }, color: AppTheme.line })
           }
           .width('100%')
-          .height(184)
-          .padding(18)
-          .linearGradient({
-            angle: 140,
-            colors: [['#1D2D4E', 0.0], ['#101B32', 1.0]]
-          })
-          .borderRadius(AppTheme.radiusXL)
-          .clip(true)
-          .shadow({ radius: 22, color: '#22000000', offsetX: 0, offsetY: 10 })
-          .opacity(this.entered ? 1 : 0)
-          .translate({ y: this.entered ? 0 : 14 })
-          .animation({ duration: 400, curve: Curve.EaseOut })
+          .padding(16)
+          .backgroundColor(AppTheme.surface)
+          .border({ width: 0.8, color: AppTheme.line })
+          .borderRadius(AppTheme.radiusL)
+          .shadow(AppTheme.cardShadow())
 
-          Row() {
-            RuleFilterChip({
-              label: '全部',
-              selected: this.filterMode === 0,
-              count: this.rules.length,
-              onPick: () => {
+          ChipRow({
+            label: '规则状态',
+            items: this.filterItems(),
+            current: this.filterKey(),
+            onPick: (value: string) => {
+              if (value === 'enabled') {
+                this.filterMode = 1;
+              } else if (value === 'paused') {
+                this.filterMode = 2;
+              } else {
                 this.filterMode = 0;
               }
-            })
-            RuleFilterChip({
-              label: '启用',
-              selected: this.filterMode === 1,
-              count: this.enabledCount(),
-              onPick: () => {
-                this.filterMode = 1;
-              }
-            })
-            RuleFilterChip({
-              label: '暂停',
-              selected: this.filterMode === 2,
-              count: this.rules.length - this.enabledCount(),
-              onPick: () => {
-                this.filterMode = 2;
-              }
-            })
-          }
-          .width('100%')
-          .padding(4)
-          .backgroundColor(AppTheme.surfaceSoft)
-          .borderRadius(18)
+            }
+          })
 
           if (this.conflictTip.length > 0 && this.filterMode === 0) {
             Row({ space: 10 }) {
@@ -417,7 +417,7 @@ export struct RuleListPage {
               .width(34)
               .height(34)
               Text(this.conflictTip)
-                .fontSize(11)
+                .fontSize(AppTheme.fontCaption)
                 .fontColor(AppTheme.warning)
                 .layoutWeight(1)
             }
@@ -438,7 +438,7 @@ export struct RuleListPage {
                 .fontWeight(FontWeight.Medium)
                 .fontColor(AppTheme.inkSecondary)
               Text('新建一条自动化，让宿舍自己照顾自己')
-                .fontSize(11)
+                .fontSize(AppTheme.fontCaption)
                 .fontColor(AppTheme.inkMuted)
             }
             .width('100%')
@@ -446,11 +446,11 @@ export struct RuleListPage {
           } else {
             ForEach(this.sorted(), (rule: AutomationRule, index: number) => {
               this.ruleCard(rule, index)
-            }, (rule: AutomationRule) => `${rule.id}-${rule.enabled}-${rule.updatedAt}-${this.filterMode}`)
+            }, (rule: AutomationRule) => `${rule.id}:${rule.enabled ? '1' : '0'}`)
           }
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 104 })
+        .padding({ left: 16, right: 16, bottom: this.contentBottom() })
       }
       .width('100%')
       .layoutWeight(1)
@@ -459,41 +459,39 @@ export struct RuleListPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.bg)
+    .backgroundColor(Color.Transparent)
   }
 }
 
 @Component
-struct RuleFilterChip {
+struct RuleToggle {
+  @Prop @Watch('onEnabledChanged') ruleEnabled: boolean = false;
   @Prop label: string = '';
-  @Prop selected: boolean = false;
-  @Prop count: number = 0;
-  onPick: () => void = () => {
+  @State value: boolean = false;
+  onToggle: () => void = () => {
   };
 
+  aboutToAppear(): void {
+    this.value = this.ruleEnabled;
+  }
+
+  onEnabledChanged(): void {
+    this.value = this.ruleEnabled;
+  }
+
   build() {
-    Row({ space: 5 }) {
-      Text(this.label)
-        .fontSize(12)
-        .fontWeight(this.selected ? FontWeight.Bold : FontWeight.Normal)
-        .fontColor(this.selected ? AppTheme.ink : AppTheme.inkMuted)
-      Text(`${this.count}`)
-        .fontSize(10)
-        .fontColor(this.selected ? AppTheme.primary : AppTheme.inkMuted)
-    }
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center)
-    .padding({ left: 13, right: 13, top: 8, bottom: 8 })
-    .backgroundColor(this.selected ? AppTheme.surface : Color.Transparent)
-    .borderRadius(15)
-    .shadow({
-      radius: this.selected ? 8 : 0,
-      color: '#0D000000',
-      offsetX: 0,
-      offsetY: 3
-    })
-    .onClick(() => {
-      this.onPick();
+    AppSwitch({
+      checked: this.value,
+      label: this.label,
+      onToggle: (next: boolean) => {
+        if (next === this.value) {
+          return;
+        }
+        this.value = next;
+        if (next !== this.ruleEnabled) {
+          this.onToggle();
+        }
+      }
     })
   }
 }

@@ -11,7 +11,7 @@ export struct DeviceChip {
     return Object.keys(this.device.props).indexOf(key) >= 0;
   }
 
-  private line(): string {
+  private line(): ResourceColor {
     if (!this.device.power) {
       return '关';
     }

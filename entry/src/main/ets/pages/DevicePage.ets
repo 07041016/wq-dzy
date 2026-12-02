@@ -3,6 +3,7 @@ import { DeviceReader, Fmt } from '../model/Readers';
 import { Defaults } from '../model/Defaults';
 import { RuleRepository } from '../store/RuleRepository';
 import { AppTheme } from '../common/AppTheme';
+import { AppSwitch } from '../components/AppSwitch';
 
 /**
  * 设备面板：展示 4 类 5 台设备，可手动开关与步进调整属性。
@@ -123,11 +124,14 @@ export struct DevicePage {
         Text(dev.power ? '开' : '关')
           .fontSize(11)
           .fontColor(dev.power ? AppTheme.success : AppTheme.inkMuted)
-        Toggle({ type: ToggleType.Switch, isOn: dev.power })
-          .selectedColor(AppTheme.primary)
-          .onChange((isOn: boolean) => {
-            this.togglePower(dev, isOn);
-          })
+        AppSwitch({
+          checked: dev.power,
+          label: `${dev.name}电源`,
+          compact: true,
+          onToggle: (next: boolean) => {
+            this.togglePower(dev, next);
+          }
+        })
       }
       .width('100%')
 
@@ -162,7 +166,7 @@ export struct DevicePage {
         ListItem() {
           this.deviceCard(dev)
         }
-      }, (dev: Device) => `${dev.id}-${dev.power}-${dev.updatedAt}`)
+      }, (dev: Device) => `${dev.id}:${dev.power ? '1' : '0'}`)
     }
     .width('100%')
     .height('100%')
@@ -170,5 +174,3 @@ export struct DevicePage {
     .scrollBar(BarState.Off)
   }
 }
-
-

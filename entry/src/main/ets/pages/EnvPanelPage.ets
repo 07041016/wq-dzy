@@ -176,7 +176,7 @@ export struct EnvPanelPage {
           Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
             ForEach(this.devices, (dev: Device) => {
               DeviceChip({ device: dev })
-            }, (dev: Device) => `${dev.id}-${dev.power}-${dev.updatedAt}`)
+            }, (dev: Device) => dev.id)
           }
           .width('100%')
         }

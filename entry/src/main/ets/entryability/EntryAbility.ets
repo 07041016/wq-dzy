@@ -1,7 +1,8 @@
-import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { Boot } from '../viewmodel/Boot';
+import { Keys } from '../model/Keys';
 
 const DOMAIN = 0x0000;
 const TOP_SAFE_AREA_KEY = 'topSafeAreaPx';
@@ -21,16 +22,18 @@ export default class EntryAbility extends UIAbility {
     try {
       const mainWindow: window.Window = await windowStage.getMainWindow();
       this.mainWindow = mainWindow;
+      AppStorage.setOrCreate<number>(Keys.FONT_SCALE, this.context.config.fontSizeScale ?? 1);
       await mainWindow.setWindowLayoutFullScreen(true);
       // 保留顶部状态栏，隐藏底部系统导航栏；全面屏手势仍然可用。
       await mainWindow.setWindowSystemBarEnable(['status']);
+      const dark: boolean = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
       await mainWindow.setWindowSystemBarProperties({
-        statusBarColor: '#00F1F3F5',
-        statusBarContentColor: '#E5000000',
-        isStatusBarLightIcon: false,
+        statusBarColor: '#00000000',
+        statusBarContentColor: dark ? '#F2FFFFFF' : '#E5000000',
+        isStatusBarLightIcon: dark,
         navigationBarColor: '#00000000',
-        navigationBarContentColor: '#E5000000',
-        isNavigationBarLightIcon: false
+        navigationBarContentColor: dark ? '#F2FFFFFF' : '#E5000000',
+        isNavigationBarLightIcon: dark
       });
       this.updateTopSafeArea(mainWindow);
       mainWindow.on('avoidAreaChange', (data: window.AvoidAreaOptions) => {
@@ -41,6 +44,24 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.warn(DOMAIN, 'Qishe', 'Failed to configure immersive window: %{public}s', JSON.stringify(err));
     }
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    AppStorage.setOrCreate<number>(Keys.FONT_SCALE, newConfig.fontSizeScale ?? 1);
+    if (this.mainWindow === undefined) {
+      return;
+    }
+    const dark: boolean = newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    this.mainWindow.setWindowSystemBarProperties({
+      statusBarColor: '#00000000',
+      statusBarContentColor: dark ? '#F2FFFFFF' : '#E5000000',
+      isStatusBarLightIcon: dark,
+      navigationBarColor: '#00000000',
+      navigationBarContentColor: dark ? '#F2FFFFFF' : '#E5000000',
+      isNavigationBarLightIcon: dark
+    }).catch((err: Error) => {
+      hilog.warn(DOMAIN, 'Qishe', 'Failed to update system bars: %{public}s', err.message);
+    });
   }
 
   /** 记录状态栏实际高度，页面再把 px 转成 vp 进行避让。 */

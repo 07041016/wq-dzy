@@ -10,6 +10,7 @@ export class Keys {
   static readonly LOG_COUNT: string = 'logCount';
   static readonly READY: string = 'appReady';
   static readonly LAST_PLAN: string = 'lastPlanTip';
+  static readonly FONT_SCALE: string = 'fontScale';
 }
 
 /**
