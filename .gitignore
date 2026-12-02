@@ -4,6 +4,7 @@
 /.idea
 **/build
 /.hvigor
+/.build
 .cxx
 /.clangd
 /.clang-format
